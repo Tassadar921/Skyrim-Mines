@@ -7,6 +7,25 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class AgendaEventCancellationSchema extends BaseModel {
+  static $columns = ['agendaEventId', 'cancelledByUserId', 'createdAt', 'id', 'occurrenceDate', 'previousAssigneeUserId', 'updatedAt'] as const
+  $columns = AgendaEventCancellationSchema.$columns
+  @column()
+  declare agendaEventId: string
+  @column()
+  declare cancelledByUserId: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column.date()
+  declare occurrenceDate: DateTime
+  @column()
+  declare previousAssigneeUserId: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class AgendaEventOccurrenceAssignmentSchema extends BaseModel {
   static $columns = ['agendaEventId', 'createdAt', 'id', 'occurrenceDate', 'updatedAt', 'userId'] as const
   $columns = AgendaEventOccurrenceAssignmentSchema.$columns

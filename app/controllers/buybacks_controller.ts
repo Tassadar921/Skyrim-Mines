@@ -1,12 +1,12 @@
 import { type HttpContext } from '@adonisjs/core/http';
 import logger from '@adonisjs/core/services/logger';
 import db from '@adonisjs/lucid/services/db';
-import transmit from '@adonisjs/transmit/services/main';
 import ResourceRepository from '#repositories/resource_repository';
 import ResourceBuybackRepository from '#repositories/resource_buyback_repository';
 import ResourceBuybackBatchRepository from '#repositories/resource_buyback_batch_repository';
 import ResourceStockRepository from '#repositories/resource_stock_repository';
 import { createBuybackValidator } from '#validators/buybacks';
+import { broadcastBalancesChanged, broadcastBarrelChanged } from '#helpers/live_updates_helper';
 
 export default class BuybacksController {
     constructor(
@@ -47,7 +47,8 @@ export default class BuybacksController {
                 }
             });
 
-            transmit.broadcast('barrel', {});
+            broadcastBarrelChanged();
+            broadcastBalancesChanged();
             session.flash('success', i18n.t('messages.buybacks.create.success'));
         } catch (e) {
             logger.error({ err: e }, 'buybacks.store failed');

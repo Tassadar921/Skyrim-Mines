@@ -3,7 +3,16 @@ import { DateTime } from 'luxon';
 import logger from '@adonisjs/core/services/logger';
 import transmit from '@adonisjs/transmit/services/main';
 import AgendaEventRepository from '#repositories/agenda_event_repository';
-import { assignAgendaEventValidator, releaseAgendaEventValidator, indexAgendaEventValidator, storeAgendaEventValidator, type AGENDA_VIEWS } from '#validators/admin/agenda_events';
+import UserRepository from '#repositories/user_repository';
+import UserRoleEnum from '#types/enum/user_role_enum';
+import {
+    agendaOccurrenceValidator,
+    assignAgendaEventValidator,
+    releaseAgendaEventValidator,
+    indexAgendaEventValidator,
+    storeAgendaEventValidator,
+    type AGENDA_VIEWS,
+} from '#validators/admin/agenda_events';
 import { GAME_TIMEZONE } from '#helpers/game_week_helper';
 import type AgendaEvent from '#models/agenda_event';
 
@@ -37,8 +46,15 @@ function isTakenBy(event: AgendaEvent, occurrence: Occurrence, userId: string): 
     return !!event.occurrenceAssignments?.some((assignment) => assignment.occurrenceDate.toISODate() === day && assignment.userId === userId);
 }
 
+/** A single occurrence of a weekly event cancelled, the rest of the series going on. */
+function isCancelled(event: AgendaEvent, occurrence: Occurrence): boolean {
+    if (!event.recursWeekly) return false;
+    const day = occurrence.startsAt.toISODate();
+    return !!event.cancellations?.some((cancellation) => cancellation.occurrenceDate.toISODate() === day);
+}
+
 function needsAssigneeAt(event: AgendaEvent, occurrence: Occurrence): boolean {
-    return event.isShared && event.needsAssignee && (!event.recursWeekly || occurrenceAssignee(event, occurrence) === null);
+    return event.isShared && event.needsAssignee && !isCancelled(event, occurrence) && (!event.recursWeekly || occurrenceAssignee(event, occurrence) === null);
 }
 
 type AgendaView = (typeof AGENDA_VIEWS)[number];
@@ -132,6 +148,7 @@ function serializeOccurrence(event: AgendaEvent, occurrence: Occurrence, userId:
         seriesEndsAt: event.endsAt.setZone(GAME_TIMEZONE).toFormat(LOCAL_DATE_TIME_FORMAT),
         recursWeekly: event.recursWeekly,
         recurrenceEndsOn: event.recurrenceEndsOn?.toISODate() ?? null,
+        isCancelled: isCancelled(event, occurrence),
         needsAssignee,
         canTake: needsAssignee && isTakeable(occurrence, now),
         /** Day from which a still-too-far occurrence can be taken. */
@@ -153,7 +170,10 @@ function resolveOccurrence(event: AgendaEvent, occurrenceDate?: string): Occurre
 }
 
 export default class AgendaController {
-    constructor(private readonly agendaEventRepository: AgendaEventRepository = new AgendaEventRepository()) {}
+    constructor(
+        private readonly agendaEventRepository: AgendaEventRepository = new AgendaEventRepository(),
+        private readonly userRepository: UserRepository = new UserRepository(),
+    ) {}
 
     public async index({ inertia, request, auth }: HttpContext) {
         const payload = await request.validateUsing(indexAgendaEventValidator);
@@ -170,7 +190,12 @@ export default class AgendaController {
             days.push(day.toISODate()!);
         }
 
-        const [events, unassignedEvents] = await Promise.all([this.agendaEventRepository.visibleInRange(user.id, start, end), this.agendaEventRepository.unassigned(now)]);
+        // Owners can look at another owner's agenda (what that owner sees: their personal events and the shared ones), read only.
+        const owners = await this.userRepository.findByRole(UserRoleEnum.ADMIN);
+        const viewedOwner = owners.find((owner) => owner.id === payload.ownerId && owner.id !== user.id) ?? user;
+        const isReadOnly = viewedOwner.id !== user.id;
+
+        const [events, unassignedEvents] = await Promise.all([this.agendaEventRepository.visibleInRange(viewedOwner.id, start, end), this.agendaEventRepository.unassigned(now)]);
 
         return inertia.render('admin/agenda/index', {
             view,
@@ -179,6 +204,9 @@ export default class AgendaController {
             nextDate: next.toISODate()!,
             today: now.toISODate()!,
             days,
+            owners: owners.map((owner) => ({ id: owner.id, username: owner.username })),
+            viewedOwnerId: viewedOwner.id,
+            isReadOnly,
             events: events
                 .flatMap((event) => occurrencesInRange(event, start, end).map((occurrence) => serializeOccurrence(event, occurrence, user.id, now)))
                 .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
@@ -329,6 +357,38 @@ export default class AgendaController {
         } catch (e) {
             logger.error({ err: e }, 'agenda.release failed');
             session.flash('error', i18n.t('messages.admin.agenda.release.error'));
+        }
+
+        return response.redirect().back();
+    }
+
+    /** Cancels a weekly event for one week only; it stays shown (crossed out) so it can be restored. */
+    public async cancelOccurrence(ctx: HttpContext) {
+        return this.changeOccurrence(ctx, 'cancel');
+    }
+
+    public async restoreOccurrence(ctx: HttpContext) {
+        return this.changeOccurrence(ctx, 'restore');
+    }
+
+    private async changeOccurrence({ params, request, response, session, i18n, auth }: HttpContext, action: 'cancel' | 'restore') {
+        const { occurrenceDate } = await request.validateUsing(agendaOccurrenceValidator);
+        const user = auth.user!;
+        const event = await this.agendaEventRepository.findVisible(params.id, user.id);
+        const occurrence = event?.recursWeekly ? resolveOccurrence(event, occurrenceDate) : undefined;
+        if (!event || !occurrence) {
+            session.flash('error', i18n.t('messages.admin.agenda.notFound'));
+            return response.redirect().back();
+        }
+
+        try {
+            const day = occurrence.startsAt.startOf('day');
+            await (action === 'cancel' ? this.agendaEventRepository.cancelOccurrence(event, day, user.id) : this.agendaEventRepository.restoreOccurrence(event, day));
+            broadcastAgendaChange();
+            session.flash('success', i18n.t(`messages.admin.agenda.occurrence.${action}`));
+        } catch (e) {
+            logger.error({ err: e }, `agenda.${action}Occurrence failed`);
+            session.flash('error', i18n.t('messages.admin.agenda.occurrence.error'));
         }
 
         return response.redirect().back();

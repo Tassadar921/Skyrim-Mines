@@ -16,6 +16,7 @@ import { isClientOrAuditor } from '#helpers/user_role_helper';
 import { computeBarrelQuantity } from '#helpers/resource_barrel_helper';
 import { storeUploadedFile, deleteStoredFile } from '#helpers/file_storage_helper';
 import { indexUserValidator, updateUserValidator, createUserValidator, updateUserAvatarValidator, updateUserBalanceValidator } from '#validators/admin/users';
+import { broadcastBalancesChanged } from '#helpers/live_updates_helper';
 
 /** Roles a foreman (contremaître) is allowed to assign or act on — owner and foreman accounts stay reserved for owners. */
 const FOREMAN_ASSIGNABLE_ROLES: UserRoleEnum[] = [UserRoleEnum.STAFF, UserRoleEnum.FORMER_STAFF, UserRoleEnum.CONTRACTOR, UserRoleEnum.CLIENT];
@@ -200,6 +201,7 @@ export default class UsersController {
             }
 
             await this.userRepository.setBalance(params.id, balance, { action: action ?? BalanceChangeActionEnum.UPDATE, changedBy: auth.user! });
+            broadcastBalancesChanged();
             session.flash('success', i18n.t('messages.admin.users.balance.success'));
         } catch (e) {
             logger.error({ err: e }, 'users.updateBalance failed');

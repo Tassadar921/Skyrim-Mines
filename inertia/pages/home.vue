@@ -17,7 +17,7 @@ const { t } = useI18n();
 const { isAdmin } = useAuth();
 const page = usePage<Data.SharedProps>();
 
-type MyDeposit = { id: string; resourceId: string; quantity: number; createdAt: string };
+type MyDeposit = { id: string; resourceId: string; quantity: number; createdAt: string; lockedQuantity: number };
 
 const props = defineProps<{
     resources: ResourceWithBarrel[];
@@ -40,6 +40,7 @@ const canSeeCompanyBarrel = page.props.user?.role === 'admin' || page.props.user
 
 let barrelSubscription: ReturnType<ReturnType<typeof getTransmit>['subscription']> | undefined;
 let permanencesSubscription: ReturnType<ReturnType<typeof getTransmit>['subscription']> | undefined;
+let balancesSubscription: ReturnType<ReturnType<typeof getTransmit>['subscription']> | undefined;
 
 onMounted(async () => {
     barrelSubscription = getTransmit().subscription('barrel');
@@ -47,6 +48,15 @@ onMounted(async () => {
     barrelSubscription.onMessage(() => {
         router.reload({ only: ['resources'] });
     });
+
+    // A balance changed somewhere (payment, buyback…): reload the shared user props, which carry this user's balance.
+    if (page.props.user) {
+        balancesSubscription = getTransmit().subscription('balances');
+        await balancesSubscription.create();
+        balancesSubscription.onMessage(() => {
+            router.reload({ only: ['user'] });
+        });
+    }
 
     // Someone said "I'll be there" (or withdrew): refresh the attendee lists live.
     if (props.permanencesToday) {
@@ -61,6 +71,7 @@ onMounted(async () => {
 onUnmounted(() => {
     barrelSubscription?.delete();
     permanencesSubscription?.delete();
+    balancesSubscription?.delete();
 });
 </script>
 

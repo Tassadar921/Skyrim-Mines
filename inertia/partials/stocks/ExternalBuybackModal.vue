@@ -6,6 +6,7 @@ import { urlFor } from '~/client';
 import { Dialog, DialogTrigger, DialogScrollContent, DialogHeader, DialogTitle } from '~/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table';
 import { Button } from '~/components/ui/button';
+import { Input } from '~/components/ui/input';
 import QuantityStepper from '~/partials/stocks/QuantityStepper.vue';
 import type { Data } from '@generated/data';
 
@@ -31,10 +32,21 @@ const open = ref(false);
 const isSubmitting = ref(false);
 const quantities = reactive<Record<string, number>>(buildQuantities(props.resources));
 
+// Unit price paid to the external seller: the miners' buy price by default, adjustable as trading prices vary.
+function buildPrices(items: Data.Resource[]): Record<string, string> {
+    return Object.fromEntries(items.map((item) => [item.id, String(item.buyPrice)]));
+}
+
+const prices = reactive<Record<string, string>>(buildPrices(props.resources));
+
+// A page reload must not wipe what is being typed: only resources that appeared get their defaults.
 watch(
     () => props.resources,
     (value) => {
-        Object.assign(quantities, buildQuantities(value));
+        for (const resource of value) {
+            if (quantities[resource.id] === undefined) quantities[resource.id] = 0;
+            if (prices[resource.id] === undefined) prices[resource.id] = String(resource.buyPrice);
+        }
     },
 );
 
@@ -42,7 +54,22 @@ function setQuantity(id: string, value: number) {
     quantities[id] = value;
 }
 
-const totalToPay = computed(() => props.resources.reduce((sum, resource) => sum + (quantities[resource.id] ?? 0) * resource.buyPrice, 0));
+function unitPrice(resource: Data.Resource): number {
+    const value = Number(prices[resource.id]);
+    return Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
+function isPriceChanged(resource: Data.Resource): boolean {
+    return unitPrice(resource) !== resource.buyPrice;
+}
+
+const hasChangedPrices = computed(() => props.resources.some(isPriceChanged));
+
+function resetPrices() {
+    Object.assign(prices, buildPrices(props.resources));
+}
+
+const totalToPay = computed(() => props.resources.reduce((sum, resource) => sum + (quantities[resource.id] ?? 0) * unitPrice(resource), 0));
 
 function submitExternalBuyback() {
     const items = orderedResources.value.map((resource) => ({
@@ -58,6 +85,7 @@ function submitExternalBuyback() {
             preserveScroll: true,
             onSuccess: () => {
                 Object.assign(quantities, buildQuantities(props.resources));
+                resetPrices();
                 open.value = false;
             },
             onFinish: () => {
@@ -78,6 +106,10 @@ function submitExternalBuyback() {
                 <DialogTitle>{{ t('admin.stocks.externalBuyback.title') }}</DialogTitle>
             </DialogHeader>
             <p class="text-sm text-muted-foreground">{{ t('admin.stocks.externalBuyback.description') }}</p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs text-muted-foreground">{{ t('admin.stocks.externalBuyback.priceHint') }}</p>
+                <Button v-if="hasChangedPrices" variant="ghost" size="sm" @click="resetPrices">{{ t('admin.stocks.externalBuyback.resetPrices') }}</Button>
+            </div>
 
             <div class="overflow-x-auto rounded-md border">
                 <Table>
@@ -91,7 +123,14 @@ function submitExternalBuyback() {
                     <TableBody>
                         <TableRow v-for="resource in orderedResources" :key="resource.id">
                             <TableCell class="text-sm font-medium">{{ resourceLabel(resource) }}</TableCell>
-                            <TableCell class="text-sm text-muted-foreground">{{ resource.buyPrice.toFixed(2) }} s</TableCell>
+                            <TableCell>
+                                <div class="w-28">
+                                    <Input v-model="prices[resource.id]" type="number" min="0" step="0.01" :aria-label="`${t('admin.stocks.externalBuyback.unitPrice')} ${resource.name}`" />
+                                </div>
+                                <p v-if="isPriceChanged(resource)" class="mt-1 text-xs text-muted-foreground">
+                                    {{ t('admin.stocks.externalBuyback.minerPrice', { price: resource.buyPrice.toFixed(2) }) }}
+                                </p>
+                            </TableCell>
                             <TableCell>
                                 <QuantityStepper :model-value="quantities[resource.id] ?? 0" @update:model-value="(value) => setQuantity(resource.id, value)" />
                             </TableCell>

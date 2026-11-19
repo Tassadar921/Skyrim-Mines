@@ -37,7 +37,9 @@
             "resource": "Ressource",
             "save": "Enregistrer",
             "delete": "Supprimer",
-            "error": "Impossible de modifier ce dépôt"
+            "error": "Impossible de modifier ce dépôt",
+            "locked": "{quantity} déjà rachetés",
+            "lockedHint": "Une partie de ce dépôt a déjà été rachetée : il ne peut plus descendre en dessous, ni changer de ressource."
         }
     },
     "buyback": {
@@ -716,6 +718,26 @@
                 "description": "Cette action est irréversible et supprimera définitivement l'événement « {title} ».",
                 "cancel": "Annuler",
                 "confirm": "Supprimer"
+            },
+            "occurrence": {
+                "thisOne": "Rendez-vous récurrent : occurrence du {date}.",
+                "cancelledOn": "Annulé pour le {date} uniquement. Les autres semaines ont lieu normalement.",
+                "cancel": "Annuler cette semaine uniquement",
+                "restore": "Rétablir",
+                "badge": "Annulé",
+                "confirm": {
+                    "title": "Annuler cette semaine uniquement ?",
+                    "description": "« {title} » n'aura pas lieu le {date}. Les autres semaines ne changent pas. Vous pourrez rétablir cette occurrence à tout moment : si quelqu'un s'en occupait, elle lui sera rendue.",
+                    "cancel": "Retour",
+                    "confirm": "Annuler cette semaine"
+                }
+            },
+            "owner": {
+                "label": "Agenda affiché",
+                "mine": "Mon agenda",
+                "of": "Agenda de {name}",
+                "readOnly": "Vous consultez l'agenda de {name}, en lecture seule.",
+                "backToMine": "Revenir à mon agenda"
             }
         },
         "expenses": {
@@ -1121,9 +1143,12 @@
                 "trigger": "Réaliser un rachat externe",
                 "title": "Rachat externe",
                 "description": "Ajoute directement les quantités au stock acheté, sans passer par le tonneau des mineurs. Le montant indiqué est à payer au vendeur externe.",
-                "unitPrice": "Prix unitaire",
+                "unitPrice": "Prix unitaire (s)",
                 "totalToPay": "Montant à payer :",
-                "submit": "Valider le rachat"
+                "submit": "Valider le rachat",
+                "priceHint": "Prix pré-remplis avec ceux payés aux mineurs, modifiables selon le négoce.",
+                "minerPrice": "Prix mineurs : {price} s",
+                "resetPrices": "Revenir aux prix mineurs"
             },
             "weeklyDeposits": {
                 "title": "Dépôts par semaine",

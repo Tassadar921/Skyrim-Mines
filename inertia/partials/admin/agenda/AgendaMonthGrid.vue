@@ -13,6 +13,8 @@ const props = defineProps<{
     month: string;
     today: string;
     selectedDay: string;
+    /** Another owner's agenda: no event can be created from a day. */
+    readonly?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -41,7 +43,7 @@ const eventsByDay = computed(() => new Map(props.days.map((day) => [day, eventsO
                 class="group min-h-16 sm:min-h-28 border-b border-r p-1 text-left transition-colors hover:bg-muted/40 [&:nth-child(7n)]:border-r-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                 :class="[selectedDay === day ? 'bg-muted/60' : '', day.startsWith(month) ? '' : 'bg-muted/20 text-muted-foreground']"
                 @click="emit('select', day)"
-                @dblclick="emit('create', day)"
+                @dblclick="!readonly && emit('create', day)"
                 @keydown.enter="emit('select', day)"
             >
                 <div class="flex items-center justify-between">
@@ -54,6 +56,7 @@ const eventsByDay = computed(() => new Map(props.days.map((day) => [day, eventsO
                         {{ Number(day.slice(8, 10)) }}
                     </button>
                     <button
+                        v-if="!readonly"
                         type="button"
                         class="hidden size-5 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground sm:group-hover:inline-flex"
                         :aria-label="t('admin.agenda.add')"

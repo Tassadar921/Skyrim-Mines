@@ -4,7 +4,8 @@ import { formatCalendarDate } from '~/lib/date_format';
 import { useAdminLayout } from '~/composables/use_admin_layout';
 import { useI18n } from 'vue-i18n';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
+import type { Data } from '@generated/data';
 import { urlFor } from '~/client';
 import { getTransmit } from '~/lib/transmit';
 import { Button } from '~/components/ui/button';
@@ -15,6 +16,7 @@ import { Textarea } from '~/components/ui/textarea';
 import { Checkbox } from '~/components/ui/checkbox';
 import { Label } from '~/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '~/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select';
 import DeleteButton from '~/components/ui/DeleteButton.vue';
 import {
     AlertDialog,
@@ -31,12 +33,13 @@ import AgendaMonthGrid from '~/partials/admin/agenda/AgendaMonthGrid.vue';
 import AgendaTimeGrid from '~/partials/admin/agenda/AgendaTimeGrid.vue';
 import AgendaTakeButtons, { type AgendaTakeMode } from '~/partials/admin/agenda/AgendaTakeButtons.vue';
 import { type AgendaEvent, type AgendaView, capitalize, eventDotClass, eventsOnDay, formatDay, formatMinutes, dayOf, MINUTES_PER_DAY } from '~/lib/agenda';
-import { ChevronLeft, ChevronRight, Plus, Users, Lock, Maximize2, Minimize2, Repeat, CircleAlert } from '@lucide/vue';
+import { ChevronLeft, ChevronRight, Plus, Users, Lock, Maximize2, Minimize2, Repeat, CircleAlert, Eye } from '@lucide/vue';
 
 defineOptions({ layout: AdminLayout });
 
 const { t } = useI18n();
 const { pageTitle } = useAdminLayout();
+const page = usePage<Data.SharedProps>();
 pageTitle.value = t('admin.agenda.title');
 
 type Filter = 'all' | 'personal' | 'shared';
@@ -50,14 +53,30 @@ const props = defineProps<{
     days: string[];
     events: AgendaEvent[];
     unassignedEvents: AgendaEvent[];
+    /** Every owner, for the "whose agenda" picker. */
+    owners: { id: string; username: string }[];
+    viewedOwnerId: string;
+    /** Viewing another owner's agenda: nothing can be created or changed from here. */
+    isReadOnly: boolean;
 }>();
 
 const VIEWS: AgendaView[] = ['month', 'week', 'day'];
 const FILTERS: Filter[] = ['all', 'personal', 'shared'];
 
-function navigate(view: AgendaView, date?: string) {
-    // preserveState keeps the fullscreen mode, filter and selected day across periods.
-    router.get(urlFor('admin.agenda.index'), date ? { view, date } : { view }, { preserveState: true, preserveScroll: true });
+function navigate(view: AgendaView, date?: string, ownerId: string | null = props.isReadOnly ? props.viewedOwnerId : null) {
+    // preserveState keeps the fullscreen mode, filter and selected day across periods (and the viewed owner).
+    const query: Record<string, string> = { view };
+    if (date) query.date = date;
+    if (ownerId) query.ownerId = ownerId;
+    router.get(urlFor('admin.agenda.index'), query, { preserveState: true, preserveScroll: true });
+}
+
+const viewedOwnerName = computed(() => props.owners.find((owner) => owner.id === props.viewedOwnerId)?.username ?? '');
+
+/** Another owner's agenda is shown read only; picking oneself goes back to one's own agenda. */
+function onOwnerChange(value: unknown) {
+    const ownerId = String(value);
+    navigate(props.view, props.date, ownerId === page.props.user?.id ? null : ownerId);
 }
 
 const month = computed(() => props.date.slice(0, 7));
@@ -154,6 +173,7 @@ const form = useForm({
 const canChangeVisibility = computed(() => !editingEvent.value || editingEvent.value.isOwner);
 
 function openCreate(day: string, startMinutes = 9 * 60) {
+    if (props.isReadOnly) return;
     editingEvent.value = null;
     form.clearErrors();
     form.title = '';
@@ -240,6 +260,18 @@ function release(event: AgendaEvent) {
     );
 }
 
+const isChangingOccurrence = ref(false);
+
+/** Cancels (or restores) a weekly event for the opened occurrence's week only. */
+function changeOccurrence(event: AgendaEvent, action: 'cancel' | 'restore') {
+    isChangingOccurrence.value = true;
+    router.post(
+        urlFor(action === 'cancel' ? 'admin.agenda.occurrences.cancel' : 'admin.agenda.occurrences.restore', { id: event.id }),
+        { occurrenceDate: dayOf(event.startsAt) },
+        { preserveScroll: true, preserveState: true, onSuccess: () => (dialogOpen.value = false), onFinish: () => (isChangingOccurrence.value = false) },
+    );
+}
+
 function destroy() {
     if (!editingEvent.value) return;
     router.delete(urlFor('admin.agenda.destroy', { id: editingEvent.value.id }), { preserveScroll: true, preserveState: true, onSuccess: () => (dialogOpen.value = false) });
@@ -273,7 +305,17 @@ function destroy() {
                         {{ t(`admin.agenda.filters.${value}`) }}
                     </Button>
                 </div>
-                <Button size="sm" class="gap-2" @click="openCreate(defaultCreateDay)">
+                <Select v-if="owners.length > 1" :model-value="viewedOwnerId" @update:model-value="onOwnerChange">
+                    <SelectTrigger class="h-8 w-48" :aria-label="t('admin.agenda.owner.label')">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem v-for="owner in owners" :key="owner.id" :value="owner.id">
+                            {{ owner.id === page.props.user?.id ? t('admin.agenda.owner.mine') : t('admin.agenda.owner.of', { name: owner.username }) }}
+                        </SelectItem>
+                    </SelectContent>
+                </Select>
+                <Button v-if="!isReadOnly" size="sm" class="gap-2" @click="openCreate(defaultCreateDay)">
                     <Plus class="size-4" />
                     {{ t('admin.agenda.add') }}
                 </Button>
@@ -289,7 +331,15 @@ function destroy() {
             </div>
         </div>
 
-        <div v-if="unassignedEvents.length" class="rounded-md border-2 border-destructive bg-destructive/5 p-3 space-y-2">
+        <div v-if="isReadOnly" class="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 px-3 py-2">
+            <div class="flex items-center gap-2 text-sm">
+                <Eye class="size-4 text-muted-foreground" />
+                {{ t('admin.agenda.owner.readOnly', { name: viewedOwnerName }) }}
+            </div>
+            <Button variant="outline" size="sm" @click="navigate(view, date, null)">{{ t('admin.agenda.owner.backToMine') }}</Button>
+        </div>
+
+        <div v-if="unassignedEvents.length && !isReadOnly" class="rounded-md border-2 border-destructive bg-destructive/5 p-3 space-y-2">
             <div class="flex items-center gap-2 text-sm font-medium text-destructive">
                 <span class="relative flex size-2.5">
                     <span class="absolute inline-flex size-full animate-ping rounded-full bg-destructive opacity-60" />
@@ -318,6 +368,7 @@ function destroy() {
             :days="days"
             :events="filteredEvents"
             :today="today"
+            :readonly="isReadOnly"
             @create="openCreate"
             @edit="openEdit"
             @open-day="(day) => navigate('day', day)"
@@ -331,6 +382,7 @@ function destroy() {
                 :month="month"
                 :today="today"
                 :selected-day="selectedDay"
+                :readonly="isReadOnly"
                 @select="(day) => (selectedDay = day)"
                 @create="(day) => openCreate(day)"
                 @edit="openEdit"
@@ -342,7 +394,7 @@ function destroy() {
                     <div class="text-sm font-medium">{{ formatCalendarDate(selectedDay) }}</div>
                     <div class="flex items-center gap-2">
                         <Button variant="ghost" size="sm" @click="navigate('day', selectedDay)">{{ t('admin.agenda.views.day') }}</Button>
-                        <Button variant="outline" size="sm" class="gap-1" @click="openCreate(selectedDay)">
+                        <Button v-if="!isReadOnly" variant="outline" size="sm" class="gap-1" @click="openCreate(selectedDay)">
                             <Plus class="size-4" />
                             {{ t('admin.agenda.add') }}
                         </Button>
@@ -361,6 +413,7 @@ function destroy() {
                             <div class="flex flex-wrap items-center gap-x-2 text-sm">
                                 <span class="font-medium">{{ event.title }}</span>
                                 <Repeat v-if="event.recursWeekly" class="size-3 text-muted-foreground" :aria-label="t('admin.agenda.fields.recursWeekly')" />
+                                <span v-if="event.isCancelled" class="rounded bg-muted px-1.5 py-px text-xs text-muted-foreground">{{ t('admin.agenda.occurrence.badge') }}</span>
                                 <span class="text-xs text-muted-foreground">{{ timeLabel(event, selectedDay) }}</span>
                             </div>
                             <p v-if="event.description" class="whitespace-pre-line text-xs text-muted-foreground">{{ event.description }}</p>
@@ -384,12 +437,80 @@ function destroy() {
         </template>
 
         <Dialog v-model:open="dialogOpen">
-            <DialogContent>
+            <DialogContent class="max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>{{ editingEvent ? t('admin.agenda.edit') : t('admin.agenda.add') }}</DialogTitle>
+                    <DialogTitle>{{ isReadOnly ? editingEvent?.title : editingEvent ? t('admin.agenda.edit') : t('admin.agenda.add') }}</DialogTitle>
                 </DialogHeader>
 
-                <div class="space-y-4">
+                <!-- Another owner's agenda: event details only. -->
+                <div v-if="isReadOnly && editingEvent" class="space-y-3 text-sm">
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="font-medium">{{ capitalize(formatDay(dayOf(editingEvent.startsAt), { weekday: 'long', day: 'numeric', month: 'long' })) }}</span>
+                        <span class="text-muted-foreground">{{ timeLabel(editingEvent, dayOf(editingEvent.startsAt)) }}</span>
+                        <Repeat v-if="editingEvent.recursWeekly" class="size-3.5 text-muted-foreground" :aria-label="t('admin.agenda.fields.recursWeekly')" />
+                        <span v-if="editingEvent.isCancelled" class="rounded bg-muted px-1.5 py-px text-xs text-muted-foreground">{{ t('admin.agenda.occurrence.badge') }}</span>
+                    </div>
+                    <p v-if="editingEvent.description" class="max-h-80 overflow-y-auto whitespace-pre-line rounded-md bg-muted/40 p-3">{{ editingEvent.description }}</p>
+                    <div class="flex items-center gap-1 text-xs text-muted-foreground">
+                        <template v-if="editingEvent.isShared">
+                            <Users class="size-3" />
+                            {{ t('admin.agenda.sharedBy', { name: editingEvent.ownerName ?? '—' }) }}
+                            <span v-if="editingEvent.assigneeName">· {{ t('admin.agenda.unassigned.takenBy', { name: editingEvent.assigneeName }) }}</span>
+                        </template>
+                        <template v-else>
+                            <Lock class="size-3" />
+                            {{ t('admin.agenda.filters.personal') }}
+                        </template>
+                    </div>
+                </div>
+
+                <div v-else class="space-y-4">
+                    <div
+                        v-if="editingEvent?.recursWeekly"
+                        class="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+                        :class="editingEvent.isCancelled ? 'border-muted-foreground/40 bg-muted/50' : ''"
+                    >
+                        <div class="text-sm">
+                            {{
+                                t(editingEvent.isCancelled ? 'admin.agenda.occurrence.cancelledOn' : 'admin.agenda.occurrence.thisOne', {
+                                    date: formatDay(dayOf(editingEvent.startsAt), { weekday: 'long', day: 'numeric', month: 'long' }),
+                                })
+                            }}
+                        </div>
+                        <Button
+                            v-if="editingEvent.isCancelled"
+                            size="sm"
+                            variant="outline"
+                            :loading="isChangingOccurrence"
+                            :disabled="isChangingOccurrence"
+                            @click="changeOccurrence(editingEvent, 'restore')"
+                        >
+                            {{ t('admin.agenda.occurrence.restore') }}
+                        </Button>
+                        <AlertDialog v-else>
+                            <AlertDialogTrigger as-child>
+                                <Button size="sm" variant="outline" :loading="isChangingOccurrence" :disabled="isChangingOccurrence">{{ t('admin.agenda.occurrence.cancel') }}</Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>{{ t('admin.agenda.occurrence.confirm.title') }}</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        {{
+                                            t('admin.agenda.occurrence.confirm.description', {
+                                                title: editingEvent.title,
+                                                date: formatDay(dayOf(editingEvent.startsAt), { weekday: 'long', day: 'numeric', month: 'long' }),
+                                            })
+                                        }}
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>{{ t('admin.agenda.occurrence.confirm.cancel') }}</AlertDialogCancel>
+                                    <AlertDialogAction @click="changeOccurrence(editingEvent, 'cancel')">{{ t('admin.agenda.occurrence.confirm.confirm') }}</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </div>
+
                     <div v-if="editingEvent?.needsAssignee" class="space-y-2 rounded-md border-2 border-destructive bg-destructive/5 p-3">
                         <div class="flex items-center gap-1.5 text-sm font-medium text-destructive">
                             <CircleAlert class="size-4" />
@@ -430,7 +551,7 @@ function destroy() {
 
                     <div class="space-y-1.5">
                         <Label for="agendaDescription">{{ t('admin.agenda.fields.description') }}</Label>
-                        <Textarea id="agendaDescription" v-model="form.description" maxlength="2000" />
+                        <Textarea id="agendaDescription" v-model="form.description" maxlength="2000" auto-resize />
                         <p v-if="form.errors.description" class="text-sm text-destructive">{{ form.errors.description }}</p>
                     </div>
 

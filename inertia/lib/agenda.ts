@@ -16,6 +16,8 @@ export type AgendaEvent = {
     seriesEndsAt: string;
     recursWeekly: boolean;
     recurrenceEndsOn: string | null;
+    /** Weekly event cancelled for this occurrence only (still shown, crossed out, so it can be restored). */
+    isCancelled: boolean;
     /** Shared event waiting for an owner to say "I'll handle it". */
     needsAssignee: boolean;
     /** Whether it can be taken now: at most a week before it starts, and not over yet. */
@@ -62,16 +64,19 @@ export function eventsOnDay(events: AgendaEvent[], day: string): AgendaEvent[] {
 
 /** Events still to assign stand out in red with a dashed outline: someone has to take them. */
 export function eventClasses(event: AgendaEvent): string {
+    if (event.isCancelled) return 'bg-muted text-muted-foreground line-through opacity-70 hover:opacity-100';
     if (event.needsAssignee) return 'bg-destructive/15 font-medium text-destructive outline-1 outline-dashed outline-destructive -outline-offset-1 hover:bg-destructive/25';
     return event.isShared ? 'bg-amber-500/15 text-amber-800 hover:bg-amber-500/25 dark:text-amber-300' : 'bg-primary/15 text-primary hover:bg-primary/25';
 }
 
 export function eventBorderClass(event: AgendaEvent): string {
+    if (event.isCancelled) return 'border-muted-foreground/40';
     if (event.needsAssignee) return 'border-destructive';
     return event.isShared ? 'border-amber-500' : 'border-primary';
 }
 
 export function eventDotClass(event: AgendaEvent): string {
+    if (event.isCancelled) return 'bg-muted-foreground/40';
     if (event.needsAssignee) return 'bg-destructive';
     return event.isShared ? 'bg-amber-500' : 'bg-primary';
 }

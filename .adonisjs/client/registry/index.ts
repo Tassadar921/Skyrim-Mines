@@ -630,6 +630,18 @@ const routes = {
     tokens: [{"old":"/admin/agenda/:id/release","type":0,"val":"admin","end":""},{"old":"/admin/agenda/:id/release","type":0,"val":"agenda","end":""},{"old":"/admin/agenda/:id/release","type":1,"val":"id","end":""},{"old":"/admin/agenda/:id/release","type":0,"val":"release","end":""}],
     types: placeholder as Registry['admin.agenda.release']['types'],
   },
+  'admin.agenda.occurrences.cancel': {
+    methods: ["POST"],
+    pattern: '/admin/agenda/:id/occurrences/cancel',
+    tokens: [{"old":"/admin/agenda/:id/occurrences/cancel","type":0,"val":"admin","end":""},{"old":"/admin/agenda/:id/occurrences/cancel","type":0,"val":"agenda","end":""},{"old":"/admin/agenda/:id/occurrences/cancel","type":1,"val":"id","end":""},{"old":"/admin/agenda/:id/occurrences/cancel","type":0,"val":"occurrences","end":""},{"old":"/admin/agenda/:id/occurrences/cancel","type":0,"val":"cancel","end":""}],
+    types: placeholder as Registry['admin.agenda.occurrences.cancel']['types'],
+  },
+  'admin.agenda.occurrences.restore': {
+    methods: ["POST"],
+    pattern: '/admin/agenda/:id/occurrences/restore',
+    tokens: [{"old":"/admin/agenda/:id/occurrences/restore","type":0,"val":"admin","end":""},{"old":"/admin/agenda/:id/occurrences/restore","type":0,"val":"agenda","end":""},{"old":"/admin/agenda/:id/occurrences/restore","type":1,"val":"id","end":""},{"old":"/admin/agenda/:id/occurrences/restore","type":0,"val":"occurrences","end":""},{"old":"/admin/agenda/:id/occurrences/restore","type":0,"val":"restore","end":""}],
+    types: placeholder as Registry['admin.agenda.occurrences.restore']['types'],
+  },
   'admin.agenda.destroy': {
     methods: ["DELETE"],
     pattern: '/admin/agenda/:id',

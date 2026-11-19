@@ -175,6 +175,10 @@ export interface ApiDefinition {
       update: typeof routes['admin.agenda.update']
       assign: typeof routes['admin.agenda.assign']
       release: typeof routes['admin.agenda.release']
+      occurrences: {
+        cancel: typeof routes['admin.agenda.occurrences.cancel']
+        restore: typeof routes['admin.agenda.occurrences.restore']
+      }
       destroy: typeof routes['admin.agenda.destroy']
     }
     organizations: {

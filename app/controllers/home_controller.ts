@@ -8,7 +8,7 @@ import PermanenceSlotRepository from '#repositories/permanence_slot_repository';
 import PermanenceAttendanceRepository from '#repositories/permanence_attendance_repository';
 import ResourceTransformer from '#transformers/resource_transformer';
 import { computeBarrelQuantity } from '#helpers/resource_barrel_helper';
-import { DEPOSIT_EDIT_WINDOW_MINUTES } from '#helpers/deposit_edit_window_helper';
+import { DEPOSIT_EDIT_WINDOW_MINUTES, lockedDepositQuantity } from '#helpers/deposit_edit_window_helper';
 import { isAdminOrForeman } from '#helpers/user_role_helper';
 import { GAME_TIMEZONE } from '#helpers/game_week_helper';
 import { upcomingPermanencesToday } from '#helpers/permanence_helper';
@@ -75,6 +75,8 @@ export default class HomeController {
                 resourceId: deposit.resourceId,
                 quantity: deposit.quantity,
                 createdAt: deposit.createdAt.toISO()!,
+                // Already bought back from the barrel: the deposit can't go below it, nor move or be deleted while > 0.
+                lockedQuantity: lockedDepositQuantity(deposit.quantity, computeBarrelQuantity(deposit.resourceId, myDepositTotals, myBuybackTotals, myAdjustmentTotals)),
             })),
         });
     }

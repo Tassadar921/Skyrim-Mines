@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 import QuantityStepper from '~/partials/stocks/QuantityStepper.vue';
 import type { Data } from '@generated/data';
 
-type MyDeposit = { id: string; resourceId: string; quantity: number; createdAt: string };
+/** `lockedQuantity`: part already bought back from the barrel, below which the deposit can't go (nor move or be deleted while > 0). */
+type MyDeposit = { id: string; resourceId: string; quantity: number; createdAt: string; lockedQuantity: number };
 
 const { t } = useI18n();
 
@@ -31,10 +32,14 @@ const open = ref(false);
 const isSubmitting = ref(false);
 const quantities = reactive<Record<string, number>>(buildQuantities(props.resources));
 
+// Page reloads (after saving a recent deposit, or a buyback elsewhere refreshing the barrel) must not wipe what is
+// being typed: only resources that appeared get a 0.
 watch(
     () => props.resources,
     (value) => {
-        Object.assign(quantities, buildQuantities(value));
+        for (const resource of value) {
+            if (quantities[resource.id] === undefined) quantities[resource.id] = 0;
+        }
     },
 );
 
@@ -53,10 +58,24 @@ function buildEdits(deposits: MyDeposit[]): Record<string, { resourceId: string;
 const edits = reactive<Record<string, { resourceId: string; quantity: number }>>(buildEdits(props.myDeposits));
 const savingDepositId = ref<string | null>(null);
 
+function isDirty(deposit: MyDeposit): boolean {
+    const edit = edits[deposit.id];
+    return !!edit && (edit.resourceId !== deposit.resourceId || edit.quantity !== deposit.quantity);
+}
+
+// After a reload, rows follow the server values again, except rows still being edited (saving one row must not
+// throw away the pending changes of another); rows of deposits that disappeared are dropped.
 watch(
     () => props.myDeposits,
-    (value) => {
-        Object.assign(edits, buildEdits(value));
+    (value, previous) => {
+        const previousById = new Map((previous ?? []).map((deposit) => [deposit.id, deposit]));
+        for (const deposit of value) {
+            const before = previousById.get(deposit.id);
+            if (!edits[deposit.id] || !before || !isDirty(before)) edits[deposit.id] = { resourceId: deposit.resourceId, quantity: deposit.quantity };
+        }
+        for (const id of Object.keys(edits)) {
+            if (!value.some((deposit) => deposit.id === id)) delete edits[id];
+        }
     },
 );
 
@@ -189,7 +208,7 @@ function submitDeposit() {
                         <TableBody>
                             <TableRow v-for="deposit in myDeposits" :key="deposit.id">
                                 <TableCell class="min-w-40">
-                                    <Select v-model="edits[deposit.id].resourceId" :disabled="!isEditable(deposit.createdAt)">
+                                    <Select v-model="edits[deposit.id].resourceId" :disabled="!isEditable(deposit.createdAt) || deposit.lockedQuantity > 0">
                                         <SelectTrigger>
                                             <SelectValue>{{ resourceById.get(edits[deposit.id].resourceId)?.name }}</SelectValue>
                                         </SelectTrigger>
@@ -203,15 +222,19 @@ function submitDeposit() {
                                 <TableCell>
                                     <QuantityStepper
                                         :model-value="edits[deposit.id].quantity"
+                                        :min="deposit.lockedQuantity"
                                         :disabled="!isEditable(deposit.createdAt)"
                                         @update:model-value="(value) => (edits[deposit.id].quantity = value)"
                                     />
+                                    <p v-if="deposit.lockedQuantity > 0" class="mt-1 text-xs text-muted-foreground" :title="t('deposit.myDeposits.lockedHint')">
+                                        {{ t('deposit.myDeposits.locked', { quantity: deposit.lockedQuantity }) }}
+                                    </p>
                                 </TableCell>
                                 <TableCell>
                                     <Button
                                         size="sm"
                                         :variant="edits[deposit.id].quantity === 0 ? 'destructive' : 'outline'"
-                                        :disabled="!isEditable(deposit.createdAt) || savingDepositId === deposit.id"
+                                        :disabled="!isEditable(deposit.createdAt) || !isDirty(deposit) || savingDepositId === deposit.id"
                                         @click="saveDeposit(deposit)"
                                     >
                                         {{ edits[deposit.id].quantity === 0 ? t('deposit.myDeposits.delete') : t('deposit.myDeposits.save') }}

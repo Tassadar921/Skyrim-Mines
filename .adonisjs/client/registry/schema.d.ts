@@ -1255,6 +1255,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/agenda_controller').default['release']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'admin.agenda.occurrences.cancel': {
+    methods: ["POST"]
+    pattern: '/admin/agenda/:id/occurrences/cancel'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin/agenda_controller').default['cancelOccurrence']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/agenda_controller').default['cancelOccurrence']>>>
+    }
+  }
+  'admin.agenda.occurrences.restore': {
+    methods: ["POST"]
+    pattern: '/admin/agenda/:id/occurrences/restore'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin/agenda_controller').default['restoreOccurrence']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/agenda_controller').default['restoreOccurrence']>>>
+    }
+  }
   'admin.agenda.destroy': {
     methods: ["DELETE"]
     pattern: '/admin/agenda/:id'

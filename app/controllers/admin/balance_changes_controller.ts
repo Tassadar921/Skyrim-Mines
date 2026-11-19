@@ -6,6 +6,7 @@ import UserRepository from '#repositories/user_repository';
 import type BalanceChangeActionEnum from '#types/enum/balance_change_action_enum';
 import { indexBalanceChangeValidator } from '#validators/admin/balance_changes';
 import { getWeekNumber, getWeekRange } from '#helpers/game_week_helper';
+import { broadcastBalancesChanged } from '#helpers/live_updates_helper';
 
 const PER_PAGE = 20;
 
@@ -59,6 +60,7 @@ export default class BalanceChangesController {
                 negative: ['error', 'messages.admin.balanceChanges.rollback.negative'],
             } as const;
             const [type, key] = messages[result];
+            if (result === 'ok') broadcastBalancesChanged();
             session.flash(type, i18n.t(key));
         } catch (e) {
             logger.error({ err: e }, 'balanceChanges.rollback failed');

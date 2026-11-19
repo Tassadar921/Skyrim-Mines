@@ -165,6 +165,8 @@ router
         router.put('/agenda/:id', [controllers.admin.Agenda, 'update']).as('admin.agenda.update').use(adminOnly);
         router.post('/agenda/:id/assign', [controllers.admin.Agenda, 'assign']).as('admin.agenda.assign').use(adminOnly);
         router.post('/agenda/:id/release', [controllers.admin.Agenda, 'release']).as('admin.agenda.release').use(adminOnly);
+        router.post('/agenda/:id/occurrences/cancel', [controllers.admin.Agenda, 'cancelOccurrence']).as('admin.agenda.occurrences.cancel').use(adminOnly);
+        router.post('/agenda/:id/occurrences/restore', [controllers.admin.Agenda, 'restoreOccurrence']).as('admin.agenda.occurrences.restore').use(adminOnly);
         router.delete('/agenda/:id', [controllers.admin.Agenda, 'destroy']).as('admin.agenda.destroy').use(adminOnly);
 
         router.get('/organizations', [controllers.admin.Organizations, 'index']).as('admin.organizations.index').use(foremanAccess);

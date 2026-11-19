@@ -1,8 +1,10 @@
+import db from '@adonisjs/lucid/services/db';
 import { type DateTime } from 'luxon';
 import type User from '#models/user';
 import BaseRepository from '#repositories/base/base_repository';
 import AgendaEvent from '#models/agenda_event';
 import AgendaEventOccurrenceAssignment from '#models/agenda_event_occurrence_assignment';
+import AgendaEventCancellation from '#models/agenda_event_cancellation';
 
 type AgendaEventPayload = {
     title: string;
@@ -42,6 +44,7 @@ export default class AgendaEventRepository extends BaseRepository<typeof AgendaE
             .preload('owner')
             .preload('assignedTo')
             .preload('occurrenceAssignments', (assignments) => assignments.preload('user'))
+            .preload('cancellations')
             .orderBy('startsAt', 'asc');
     }
 
@@ -57,6 +60,7 @@ export default class AgendaEventRepository extends BaseRepository<typeof AgendaE
             )
             .preload('owner')
             .preload('occurrenceAssignments', (assignments) => assignments.preload('user'))
+            .preload('cancellations')
             .orderBy('startsAt', 'asc');
     }
 
@@ -86,6 +90,44 @@ export default class AgendaEventRepository extends BaseRepository<typeof AgendaE
 
     public async releaseOccurrence(event: AgendaEvent, occurrenceDate: DateTime): Promise<void> {
         await AgendaEventOccurrenceAssignment.query().where('agendaEventId', event.id).where('occurrenceDate', occurrenceDate.toISODate()!).delete();
+    }
+
+    /**
+     * Cancels one occurrence of a weekly event. Whoever had taken it is released, as there is nothing left to handle,
+     * but remembered so that restoring the occurrence gives it back to them.
+     */
+    public async cancelOccurrence(event: AgendaEvent, occurrenceDate: DateTime, userId: string): Promise<void> {
+        const day = occurrenceDate.toISODate()!;
+        if (await AgendaEventCancellation.query().where('agendaEventId', event.id).where('occurrenceDate', day).first()) return;
+
+        await db.transaction(async (trx) => {
+            const assignment = await AgendaEventOccurrenceAssignment.query({ client: trx }).where('agendaEventId', event.id).where('occurrenceDate', day).first();
+            await AgendaEventCancellation.create({ agendaEventId: event.id, occurrenceDate, cancelledByUserId: userId, previousAssigneeUserId: assignment?.userId ?? null }, { client: trx });
+            if (assignment) {
+                assignment.useTransaction(trx);
+                await assignment.delete();
+            }
+        });
+    }
+
+    /** Restores a cancelled occurrence, given back to whoever had taken it (otherwise it is "to assign" again, if it was). */
+    public async restoreOccurrence(event: AgendaEvent, occurrenceDate: DateTime): Promise<void> {
+        const day = occurrenceDate.toISODate()!;
+
+        await db.transaction(async (trx) => {
+            const cancellation = await AgendaEventCancellation.query({ client: trx }).where('agendaEventId', event.id).where('occurrenceDate', day).first();
+            if (!cancellation) return;
+
+            if (cancellation.previousAssigneeUserId) {
+                const alreadyTaken = await AgendaEventOccurrenceAssignment.query({ client: trx }).where('agendaEventId', event.id).where('occurrenceDate', day).first();
+                if (!alreadyTaken) {
+                    await AgendaEventOccurrenceAssignment.create({ agendaEventId: event.id, occurrenceDate, userId: cancellation.previousAssigneeUserId }, { client: trx });
+                }
+            }
+
+            cancellation.useTransaction(trx);
+            await cancellation.delete();
+        });
     }
 
     public async findVisible(id: string, userId: string): Promise<AgendaEvent | null> {

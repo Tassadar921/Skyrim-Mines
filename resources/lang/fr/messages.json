@@ -319,7 +319,12 @@
             },
             "invalidRange": "La date de fin doit être postérieure ou égale à la date de début",
             "invalidRecurrence": "Un événement hebdomadaire doit durer moins d'une semaine, et sa dernière occurrence ne peut pas précéder la première",
-            "notFound": "Événement introuvable"
+            "notFound": "Événement introuvable",
+            "occurrence": {
+                "cancel": "Rendez-vous annulé pour cette semaine uniquement",
+                "restore": "Rendez-vous rétabli pour cette semaine, rendu à la personne qui s'en occupait le cas échéant",
+                "error": "Erreur lors de la modification de cette occurrence"
+            }
         },
         "expenses": {
             "create": {
@@ -370,7 +375,9 @@
             "deleted": "Dépôt supprimé avec succès",
             "error": "Erreur lors de la modification du dépôt",
             "forbidden": "Vous ne pouvez pas modifier ce dépôt",
-            "expired": "Ce dépôt ne peut plus être modifié (plus d'une heure s'est écoulée)"
+            "expired": "Ce dépôt ne peut plus être modifié (plus d'une heure s'est écoulée)",
+            "lockedQuantity": "{quantity} unités de ce dépôt ont déjà été rachetées : la quantité ne peut pas descendre en dessous de {quantity}.",
+            "lockedResource": "{quantity} unités de ce dépôt ont déjà été rachetées : il ne peut plus être supprimé ni changé de ressource (sa quantité peut descendre jusqu'à {quantity})."
         }
     },
     "buybacks": {

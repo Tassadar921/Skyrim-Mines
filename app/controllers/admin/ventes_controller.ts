@@ -9,6 +9,7 @@ import type Resource from '#models/resource';
 import ResourceTypeEnum from '#types/enum/resource_type_enum';
 import { indexDeliveryValidator } from '#validators/admin/deliveries';
 import { getWeekNumber, getWeekRange } from '#helpers/game_week_helper';
+import { broadcastBalancesChanged, broadcastBarrelChanged } from '#helpers/live_updates_helper';
 
 function formatBuybackSuccessMessage(i18n: HttpContext['i18n'], baseMessage: string, buybackSummary: { resourceName: string; quantity: number }[]): string {
     if (!buybackSummary.length) return baseMessage;
@@ -194,6 +195,10 @@ export default class VentesController {
                 return response.redirect().back();
             }
 
+            if (buybackSummary.length) {
+                broadcastBarrelChanged();
+                broadcastBalancesChanged();
+            }
             session.flash('success', formatBuybackSuccessMessage(i18n, i18n.t('messages.admin.ventes.deductStock.success'), buybackSummary));
         } catch (e) {
             logger.error({ err: e }, 'ventes.deductStock failed');
@@ -234,6 +239,10 @@ export default class VentesController {
 
             const baseMessage = i18n.t('messages.admin.ventes.deductStock.allSuccess', { count: deliveries.length });
             const combinedSummary = [...combinedByResource.entries()].map(([resourceName, quantity]) => ({ resourceName, quantity }));
+            if (combinedSummary.length) {
+                broadcastBarrelChanged();
+                broadcastBalancesChanged();
+            }
 
             session.flash('success', formatBuybackSuccessMessage(i18n, baseMessage, combinedSummary));
         } catch (e) {

@@ -14,6 +14,7 @@ import OrganizationRoleEnum from '#types/enum/organization_role_enum';
 import { createOrderArchiveValidator } from '#validators/admin/order_archives';
 import { resolveRecipient } from '#helpers/recipient_resolver';
 import { GAME_TIMEZONE, getWeekNumber, getWeekRange } from '#helpers/game_week_helper';
+import { broadcastBalancesChanged, broadcastBarrelChanged } from '#helpers/live_updates_helper';
 
 const ORGANIZATION_ORDER_ROLES = [OrganizationRoleEnum.OWNER, OrganizationRoleEnum.ADMIN];
 
@@ -150,6 +151,11 @@ export default class OrderArchivesController {
             if (deductFromStock && delivery) {
                 const deduction = await this.deliveryRepository.deductStockForDelivery(delivery.id);
                 buybackSummary = deduction.buybackSummary;
+            }
+            // Deducting the stock may buy the missing quantity back from the barrel, paying the miners.
+            if (buybackSummary.length) {
+                broadcastBarrelChanged();
+                broadcastBalancesChanged();
             }
 
             const successMessage = buybackSummary.length

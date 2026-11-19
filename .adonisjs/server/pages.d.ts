@@ -27,6 +27,7 @@ declare module '@adonisjs/inertia/types' {
     'admin/organizations/index': ExtractProps<(typeof import('../../inertia/pages/admin/organizations/index.vue'))['default']>
     'admin/organizations/show': ExtractProps<(typeof import('../../inertia/pages/admin/organizations/show.vue'))['default']>
     'admin/permanences/index': ExtractProps<(typeof import('../../inertia/pages/admin/permanences/index.vue'))['default']>
+    'admin/recurring-orders/index': ExtractProps<(typeof import('../../inertia/pages/admin/recurring-orders/index.vue'))['default']>
     'admin/resources/create': ExtractProps<(typeof import('../../inertia/pages/admin/resources/create.vue'))['default']>
     'admin/resources/index': ExtractProps<(typeof import('../../inertia/pages/admin/resources/index.vue'))['default']>
     'admin/resources/recipe': ExtractProps<(typeof import('../../inertia/pages/admin/resources/recipe.vue'))['default']>
@@ -45,6 +46,5 @@ declare module '@adonisjs/inertia/types' {
     'organization/show': ExtractProps<(typeof import('../../inertia/pages/organization/show.vue'))['default']>
     'stocks': ExtractProps<(typeof import('../../inertia/pages/stocks.vue'))['default']>
     'tarifs': ExtractProps<(typeof import('../../inertia/pages/tarifs.vue'))['default']>
-    'admin/recurring-orders/index': ExtractProps<(typeof import('../../inertia/pages/admin/recurring-orders/index.vue'))['default']>
   }
 }

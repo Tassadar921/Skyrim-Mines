@@ -11,6 +11,8 @@ export const indexAgendaEventValidator = vine.create({
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .optional(),
+    /** Another owner whose agenda is viewed, read only. */
+    ownerId: vine.string().uuid().optional(),
 });
 
 export const storeAgendaEventValidator = vine.create({
@@ -43,4 +45,9 @@ export const releaseAgendaEventValidator = vine.create({
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .optional(),
+});
+
+/** One occurrence of a weekly event, by its start day. */
+export const agendaOccurrenceValidator = vine.create({
+    occurrenceDate: vine.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });

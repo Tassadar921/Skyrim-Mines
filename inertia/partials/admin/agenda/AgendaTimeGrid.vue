@@ -13,6 +13,8 @@ const props = defineProps<{
     days: string[];
     events: AgendaEvent[];
     today: string;
+    /** Another owner's agenda: no event can be created by clicking a slot. */
+    readonly?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -91,6 +93,7 @@ function eventStyle(positioned: PositionedEvent) {
 
 /** Clicked position snapped to the half hour. */
 function onColumnClick(day: string, mouseEvent: MouseEvent) {
+    if (props.readonly) return;
     const target = mouseEvent.currentTarget as HTMLElement;
     const offset = mouseEvent.clientY - target.getBoundingClientRect().top;
     const minutes = Math.floor((offset / HOUR_HEIGHT) * 2) * 30;
@@ -177,8 +180,8 @@ watch(
                     <div
                         v-for="column in columns"
                         :key="column.day"
-                        class="relative cursor-pointer border-l"
-                        :class="column.day === today ? 'bg-primary/[0.03]' : ''"
+                        class="relative border-l"
+                        :class="[readonly ? '' : 'cursor-pointer', column.day === today ? 'bg-primary/[0.03]' : '']"
                         :style="{ height: `${HOUR_HEIGHT * 24}px` }"
                         @click="onColumnClick(column.day, $event)"
                     >
