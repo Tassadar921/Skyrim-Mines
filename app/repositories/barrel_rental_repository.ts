@@ -4,18 +4,20 @@ import BarrelRental from '#models/barrel_rental';
 
 export type BarrelRentalStatus = 'vacant' | 'upToDate' | 'late';
 
+export type BarrelRentalTenant = { id: string; username: string; role: string };
+
 export type BarrelRentalRow = {
     id: string;
     label: string;
     price: number;
-    userId: string | null;
-    username: string | null;
-    role: string | null;
+    tenants: BarrelRentalTenant[];
     lastPaidWeek: number | null;
     totalPaid: number;
     paymentCount: number;
     status: BarrelRentalStatus;
 };
+
+export type BarrelRentalInput = { label: string; price: string; userIds: string[] };
 
 export default class BarrelRentalRepository extends BaseRepository<typeof BarrelRental> {
     constructor() {
@@ -33,28 +35,38 @@ export default class BarrelRentalRepository extends BaseRepository<typeof Barrel
     }): Promise<{ rows: BarrelRentalRow[]; total: number }> {
         const { page, perPage, dir, search, status, currentWeek } = params;
 
-        const rawRows = await db
-            .from('barrel_rentals')
-            .leftJoin('users', 'users.id', 'barrel_rentals.user_id')
-            .leftJoin('barrel_rental_payments', 'barrel_rental_payments.rental_id', 'barrel_rentals.id')
-            .select('barrel_rentals.id as id', 'barrel_rentals.label as label', 'barrel_rentals.price as price', 'barrel_rentals.user_id as userId', 'users.username as username', 'users.role as role')
-            .max('barrel_rental_payments.week_number as lastPaidWeek')
-            .sum('barrel_rental_payments.amount_paid as totalPaid')
-            .count('barrel_rental_payments.id as paymentCount')
-            .groupBy('barrel_rentals.id', 'barrel_rentals.label', 'barrel_rentals.price', 'barrel_rentals.user_id', 'users.username', 'users.role');
+        const [rawRows, tenantRows] = await Promise.all([
+            db
+                .from('barrel_rentals')
+                .leftJoin('barrel_rental_payments', 'barrel_rental_payments.rental_id', 'barrel_rentals.id')
+                .select('barrel_rentals.id as id', 'barrel_rentals.label as label', 'barrel_rentals.price as price')
+                .max('barrel_rental_payments.week_number as lastPaidWeek')
+                .sum('barrel_rental_payments.amount_paid as totalPaid')
+                .count('barrel_rental_payments.id as paymentCount')
+                .groupBy('barrel_rentals.id', 'barrel_rentals.label', 'barrel_rentals.price'),
+            db
+                .from('barrel_rental_tenants')
+                .join('users', 'users.id', 'barrel_rental_tenants.user_id')
+                .select('barrel_rental_tenants.barrel_rental_id as rentalId', 'users.id as id', 'users.username as username', 'users.role as role')
+                .orderBy('users.username', 'asc'),
+        ]);
+
+        const tenantsByRental = new Map<string, BarrelRentalTenant[]>();
+        for (const tenant of tenantRows) {
+            tenantsByRental.set(tenant.rentalId, [...(tenantsByRental.get(tenant.rentalId) ?? []), { id: tenant.id, username: tenant.username, role: tenant.role }]);
+        }
 
         let rows: BarrelRentalRow[] = rawRows.map((row) => {
             const price = Number(row.price);
             const lastPaidWeek = row.lastPaidWeek === null ? null : Number(row.lastPaidWeek);
-            const rowStatus: BarrelRentalStatus = !row.userId ? 'vacant' : price === 0 || (lastPaidWeek !== null && lastPaidWeek >= currentWeek) ? 'upToDate' : 'late';
+            const tenants = tenantsByRental.get(row.id) ?? [];
+            const rowStatus: BarrelRentalStatus = !tenants.length ? 'vacant' : price === 0 || (lastPaidWeek !== null && lastPaidWeek >= currentWeek) ? 'upToDate' : 'late';
 
             return {
                 id: row.id,
                 label: row.label,
                 price,
-                userId: row.userId,
-                username: row.username,
-                role: row.role,
+                tenants,
                 lastPaidWeek,
                 totalPaid: Number(row.totalPaid ?? 0),
                 paymentCount: Number(row.paymentCount ?? 0),
@@ -64,7 +76,7 @@ export default class BarrelRentalRepository extends BaseRepository<typeof Barrel
 
         if (search) {
             const needle = search.toLowerCase();
-            rows = rows.filter((row) => row.label.toLowerCase().includes(needle) || (row.username?.toLowerCase().includes(needle) ?? false));
+            rows = rows.filter((row) => row.label.toLowerCase().includes(needle) || row.tenants.some((tenant) => tenant.username.toLowerCase().includes(needle)));
         }
 
         if (status) {
@@ -83,20 +95,36 @@ export default class BarrelRentalRepository extends BaseRepository<typeof Barrel
     }
 
     public async findOrFail(id: string): Promise<BarrelRental> {
-        return BarrelRental.query().where('id', id).preload('user').firstOrFail();
+        return BarrelRental.query()
+            .where('id', id)
+            .preload('tenants', (tenants) => tenants.orderBy('username', 'asc'))
+            .firstOrFail();
     }
 
-    public async create(data: { label: string; price: string; userId: string | null }): Promise<BarrelRental> {
-        return BarrelRental.create(data);
+    /** Ids of the given users already renting another barrel than `rentalId` (none may rent two). */
+    public async tenantsElsewhere(userIds: string[], rentalId?: string): Promise<string[]> {
+        if (!userIds.length) return [];
+        const query = db.from('barrel_rental_tenants').whereIn('user_id', userIds).select('user_id');
+        if (rentalId) query.whereNot('barrel_rental_id', rentalId);
+        const rows = await query;
+        return rows.map((row) => row.user_id);
     }
 
-    public async update(id: string, data: { label: string; price: string; userId: string | null }): Promise<BarrelRental> {
-        const rental = await BarrelRental.findOrFail(id);
-        rental.label = data.label;
-        rental.price = data.price;
-        rental.userId = data.userId;
-        await rental.save();
-        return rental;
+    public async create(data: BarrelRentalInput): Promise<BarrelRental> {
+        return db.transaction(async (trx) => {
+            const rental = await BarrelRental.create({ label: data.label, price: data.price }, { client: trx });
+            await rental.related('tenants').sync(data.userIds, true, trx);
+            return rental;
+        });
+    }
+
+    public async update(id: string, data: BarrelRentalInput): Promise<BarrelRental> {
+        return db.transaction(async (trx) => {
+            const rental = await BarrelRental.findOrFail(id, { client: trx });
+            await rental.merge({ label: data.label, price: data.price }).save();
+            await rental.related('tenants').sync(data.userIds, true, trx);
+            return rental;
+        });
     }
 
     public async delete(id: string): Promise<void> {

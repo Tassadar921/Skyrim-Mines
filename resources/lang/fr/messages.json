@@ -41,8 +41,9 @@
                 "store": {
                     "success": "Semaine enregistrée avec succès",
                     "error": "Erreur lors de l'enregistrement de la semaine",
-                    "alreadyExists": "La semaine a déjà été enregistrée",
-                    "invalidWeek": "Cette semaine ne peut pas être enregistrée"
+                    "invalidWeek": "Cette semaine ne peut pas être enregistrée",
+                    "updated": "Enregistrement de la semaine modifié",
+                    "tooEarly": "La semaine en cours ne peut être enregistrée qu'à partir du samedi"
                 }
             }
         },
@@ -289,7 +290,8 @@
                     "success": "Plan de la mine supprimé",
                     "error": "Erreur lors de la suppression du plan de la mine"
                 }
-            }
+            },
+            "tenantElsewhere": "Une des personnes choisies loue déjà un autre tonneau"
         },
         "agenda": {
             "store": {

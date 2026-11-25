@@ -19,6 +19,7 @@ import type { AcceptableValue } from 'reka-ui';
 import { ArrowUp, ArrowDown, ArrowUpDown, Plus, Eye, FilterX } from '@lucide/vue';
 import type { Data } from '@generated/data';
 import BarrelMap from '~/partials/admin/barrel-rentals/BarrelMap.vue';
+import TenantPicker from '~/partials/admin/barrel-rentals/TenantPicker.vue';
 
 defineOptions({ layout: AdminLayout });
 
@@ -27,16 +28,12 @@ const { pageTitle } = useAdminLayout();
 const { isManager } = useAuth();
 pageTitle.value = t('admin.barrelRentals.title');
 
-const NO_TENANT = 'none';
-
 type BarrelRentalStatus = 'vacant' | 'upToDate' | 'late';
 type RentalRow = {
     id: string;
     label: string;
     price: number;
-    userId: string | null;
-    username: string | null;
-    role: string | null;
+    tenants: { id: string; username: string; role: string }[];
     lastPaidWeek: number | null;
     totalPaid: number;
     paymentCount: number;
@@ -115,19 +112,17 @@ const open = ref(false);
 const rentalForm = useForm({
     label: '',
     price: '0',
-    userId: NO_TENANT,
+    userIds: [] as string[],
 });
 
 function submitAddRental() {
-    rentalForm
-        .transform((data) => ({ ...data, userId: data.userId === NO_TENANT ? null : data.userId }))
-        .post(urlFor('admin.barrelRentals.store'), {
-            preserveScroll: true,
-            onSuccess: () => {
-                rentalForm.reset();
-                open.value = false;
-            },
-        });
+    rentalForm.post(urlFor('admin.barrelRentals.store'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            rentalForm.reset();
+            open.value = false;
+        },
+    });
 }
 
 const hasActiveFilters = computed(() => !!props.filters.search || !!props.filters.sort || !!props.filters.status || props.meta.currentPage !== 1);
@@ -182,18 +177,8 @@ function resetFilters() {
 
                             <div class="space-y-1">
                                 <Label>{{ t('admin.barrelRentals.fields.tenant') }}</Label>
-                                <Select v-model="rentalForm.userId">
-                                    <SelectTrigger>
-                                        <SelectValue :placeholder="t('admin.barrelRentals.fields.tenantPlaceholder')" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem :value="NO_TENANT">{{ t('admin.barrelRentals.fields.noTenant') }}</SelectItem>
-                                        <SelectItem v-for="eligibleUser in props.eligibleUsers" :key="eligibleUser.id" :value="eligibleUser.id">
-                                            {{ eligibleUser.username }} ({{ t(`admin.users.show.fields.roles.${eligibleUser.role}`) }})
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
-                                <p v-if="rentalForm.errors.userId" class="text-sm text-destructive">{{ rentalForm.errors.userId }}</p>
+                                <TenantPicker v-model="rentalForm.userIds" :options="props.eligibleUsers" />
+                                <p v-if="rentalForm.errors.userIds" class="text-sm text-destructive">{{ rentalForm.errors.userIds }}</p>
                             </div>
 
                             <Button class="w-full" :loading="rentalForm.processing" :disabled="rentalForm.processing" @click="submitAddRental">
@@ -245,10 +230,12 @@ function resetFilters() {
                             <TableRow v-for="rental in props.rentals" :key="rental.id">
                                 <TableCell class="text-sm font-medium">{{ rental.label }}</TableCell>
                                 <TableCell class="text-sm">
-                                    <span v-if="rental.username" class="inline-flex items-center gap-2">
-                                        {{ rental.username }}
-                                        <Badge variant="secondary">{{ t(`admin.users.show.fields.roles.${rental.role}`) }}</Badge>
-                                    </span>
+                                    <div v-if="rental.tenants.length" class="flex flex-wrap gap-1.5">
+                                        <span v-for="tenant in rental.tenants" :key="tenant.id" class="inline-flex items-center gap-1.5">
+                                            {{ tenant.username }}
+                                            <Badge variant="secondary">{{ t(`admin.users.show.fields.roles.${tenant.role}`) }}</Badge>
+                                        </span>
+                                    </div>
                                     <span v-else class="text-muted-foreground italic">{{ t('admin.barrelRentals.fields.noTenant') }}</span>
                                 </TableCell>
                                 <TableCell class="text-sm text-muted-foreground">{{ rental.price.toFixed(2) }} s</TableCell>

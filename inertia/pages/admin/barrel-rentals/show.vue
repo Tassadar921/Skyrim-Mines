@@ -17,6 +17,7 @@ import DeleteButton from '~/components/ui/DeleteButton.vue';
 import { Link } from '@adonisjs/inertia/vue';
 import { ArrowLeft } from '@lucide/vue';
 import type { Data } from '@generated/data';
+import TenantPicker from '~/partials/admin/barrel-rentals/TenantPicker.vue';
 
 defineOptions({ layout: AdminLayout });
 
@@ -24,9 +25,7 @@ const { t } = useI18n();
 const { pageTitle } = useAdminLayout();
 const { isManager } = useAuth();
 
-const NO_TENANT = 'none';
-
-type Rental = { id: string; label: string; price: number; userId: string | null; username: string | null; role: string | null };
+type Rental = { id: string; label: string; price: number; tenants: { id: string; username: string; role: string }[] };
 type Payment = { id: string; weekNumber: number; amountPaid: number; createdAt: string };
 type AvailableWeek = { weekNumber: number; startDate: string; endDate: string };
 type EligibleUser = Data.User;
@@ -60,14 +59,14 @@ function formatWeekRange(week: AvailableWeek): string {
 
 const label = ref(props.rental.label);
 const price = ref(String(props.rental.price));
-const userId = ref(props.rental.userId ?? NO_TENANT);
+const userIds = ref(props.rental.tenants.map((tenant) => tenant.id));
 const isSubmitting = ref(false);
 
 function submit() {
     isSubmitting.value = true;
     router.put(
         urlFor('admin.barrelRentals.update', { id: props.rental.id }),
-        { label: label.value, price: price.value, userId: userId.value === NO_TENANT ? null : userId.value },
+        { label: label.value, price: price.value, userIds: userIds.value },
         { preserveScroll: true, onFinish: () => (isSubmitting.value = false) },
     );
 }
@@ -103,10 +102,12 @@ function submitPayment() {
 
         <div class="flex flex-wrap items-center gap-3">
             <h2 class="text-lg font-medium">{{ props.rental.label }}</h2>
-            <span v-if="props.rental.username" class="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                {{ props.rental.username }}
-                <Badge variant="secondary">{{ t(`admin.users.show.fields.roles.${props.rental.role}`) }}</Badge>
-            </span>
+            <template v-if="props.rental.tenants.length">
+                <span v-for="tenant in props.rental.tenants" :key="tenant.id" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                    {{ tenant.username }}
+                    <Badge variant="secondary">{{ t(`admin.users.show.fields.roles.${tenant.role}`) }}</Badge>
+                </span>
+            </template>
             <Badge v-else variant="outline">{{ t('admin.barrelRentals.fields.noTenant') }}</Badge>
         </div>
 
@@ -116,17 +117,7 @@ function submitPayment() {
 
             <div class="space-y-1">
                 <Label>{{ t('admin.barrelRentals.fields.tenant') }}</Label>
-                <Select v-model="userId" :disabled="!isManager">
-                    <SelectTrigger>
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem :value="NO_TENANT">{{ t('admin.barrelRentals.fields.noTenant') }}</SelectItem>
-                        <SelectItem v-for="eligibleUser in props.eligibleUsers" :key="eligibleUser.id" :value="eligibleUser.id">
-                            {{ eligibleUser.username }} ({{ t(`admin.users.show.fields.roles.${eligibleUser.role}`) }})
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
+                <TenantPicker v-model="userIds" :options="props.eligibleUsers" :disabled="!isManager" />
             </div>
 
             <p class="text-xs text-muted-foreground">{{ t('admin.barrelRentals.show.freeHint') }}</p>
@@ -135,7 +126,7 @@ function submitPayment() {
             </Button>
         </div>
 
-        <div v-if="isManager && props.rental.userId && props.rental.price > 0" class="rounded-md border p-5 space-y-4 max-w-lg">
+        <div v-if="isManager && props.rental.tenants.length && props.rental.price > 0" class="rounded-md border p-5 space-y-4 max-w-lg">
             <div class="text-sm font-medium">{{ t('admin.barrelRentals.payments.add') }}</div>
 
             <div class="space-y-1">
@@ -158,7 +149,7 @@ function submitPayment() {
                 {{ t('admin.barrelRentals.payments.submit') }}
             </Button>
         </div>
-        <p v-else-if="isManager && !props.rental.userId" class="text-sm text-muted-foreground">{{ t('admin.barrelRentals.show.noTenantHint') }}</p>
+        <p v-else-if="isManager && !props.rental.tenants.length" class="text-sm text-muted-foreground">{{ t('admin.barrelRentals.show.noTenantHint') }}</p>
 
         <div class="rounded-md border">
             <Table>

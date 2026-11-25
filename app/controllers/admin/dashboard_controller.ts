@@ -12,7 +12,7 @@ import TaxTierRepository from '#repositories/tax_tier_repository';
 import SalesEstimateService from '#services/sales_estimate_service';
 import UserRoleEnum from '#types/enum/user_role_enum';
 import TaxSystemEnum from '#types/enum/tax_system_enum';
-import { getWeekNumber, getWeekRange } from '#helpers/game_week_helper';
+import { GAME_TIMEZONE, getWeekNumber, getWeekRange } from '#helpers/game_week_helper';
 import { computeProgressiveTax, computeFullProgressiveTax, findTopBracket, applyTaxReductions, type TaxBracketInput, type TaxReductionFlags } from '#helpers/progressive_tax_helper';
 import { updateCastellanyTaxValidator } from '#validators/admin/castellany_tax';
 import { storeCompanyCapitalSnapshotValidator } from '#validators/admin/company_capital_snapshot';
@@ -24,6 +24,18 @@ import type TaxBracket from '#models/tax_bracket';
 import type TaxTier from '#models/tax_tier';
 
 const MAX_WEEKS_IN_RECAP = 20;
+
+/** The running week can be recorded (frozen) from its Saturday on: the 6th day of the Monday -> Sunday game week. */
+const RECORDABLE_FROM_DAY_INDEX = 5;
+
+function currentWeekRecordableFrom(currentWeek: number): DateTime {
+    return getWeekRange(currentWeek).start.plus({ days: RECORDABLE_FROM_DAY_INDEX });
+}
+
+function canRecordCurrentWeek(currentWeek: number): boolean {
+    const today = DateTime.fromISO(DateTime.now().setZone(GAME_TIMEZONE).toISODate()!, { zone: 'utc' });
+    return today >= currentWeekRecordableFrom(currentWeek);
+}
 
 type WeeklyTotalsBundle = {
     deliveryTotals: { weekNumber: number; totalProfit: number }[];
@@ -140,6 +152,8 @@ export default class DashboardController {
             taxSystem: siteSetting.taxSystem as TaxSystemEnum,
             taxBrackets: taxBrackets.map((bracket) => ({ upperBound: bracket.upperBound === null ? null : Number(bracket.upperBound), rate: bracket.rate })),
             taxTiers: taxTiers.map((tier) => ({ upperBound: tier.upperBound === null ? null : Number(tier.upperBound), rate: tier.rate })),
+            canRecordCurrentWeek: canRecordCurrentWeek(currentWeek),
+            currentWeekRecordableFrom: currentWeekRecordableFrom(currentWeek).toISODate()!,
         });
     }
 
@@ -204,13 +218,14 @@ export default class DashboardController {
             session.flash('error', i18n.t('messages.admin.dashboard.capitalSnapshot.store.invalidWeek'));
             return response.redirect().back();
         }
+        if (weekNumber === currentWeek && !canRecordCurrentWeek(currentWeek)) {
+            session.flash('error', i18n.t('messages.admin.dashboard.capitalSnapshot.store.tooEarly'));
+            return response.redirect().back();
+        }
 
         try {
+            // An already recorded week is recorded again: its tax is recomputed with the current brackets and the new reductions.
             const existing = await this.companyCapitalSnapshotRepository.findOneBy({ weekNumber });
-            if (existing) {
-                session.flash('error', i18n.t('messages.admin.dashboard.capitalSnapshot.store.alreadyExists'));
-                return response.redirect().back();
-            }
 
             const [deliveryTotals, expenseTotals, castellanyTax, siteSetting, taxBrackets, taxTiers] = await Promise.all([
                 this.deliveryRepository.getWeeklyTotals(),
@@ -235,7 +250,7 @@ export default class DashboardController {
             const taxRate = profit > 0 ? Math.round((weeklyTax / profit) * 100) : 0;
             const topBracket = isBracketSystem ? findTopBracket(profit, toTaxBracketInputs(taxBrackets)) : null;
 
-            await this.companyCapitalSnapshotRepository.create({
+            const snapshot = {
                 weekNumber,
                 weeklyTax: String(weeklyTax),
                 taxRate,
@@ -244,8 +259,13 @@ export default class DashboardController {
                 donationReduction: reductions.donation,
                 sponsorshipReduction: reductions.sponsorship,
                 privilegeReduction: reductions.privilege,
-            });
-            session.flash('success', i18n.t('messages.admin.dashboard.capitalSnapshot.store.success'));
+            };
+            if (existing) {
+                await existing.merge(snapshot).save();
+            } else {
+                await this.companyCapitalSnapshotRepository.create(snapshot);
+            }
+            session.flash('success', i18n.t(existing ? 'messages.admin.dashboard.capitalSnapshot.store.updated' : 'messages.admin.dashboard.capitalSnapshot.store.success'));
 
             // Closing a week forecasts the next one's sales (shown in Ventes > Statistiques); a failure here
             // must not undo the recorded week.

@@ -4,7 +4,7 @@ import { formatShortDate } from '~/lib/date_format';
 import { useAdminLayout } from '~/composables/use_admin_layout';
 import { useAuth } from '~/composables/use_auth';
 import { useI18n } from 'vue-i18n';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { urlFor } from '~/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table';
@@ -52,6 +52,9 @@ const props = defineProps<{
     taxSystem: 'flat' | 'progressive' | 'progressive_full';
     taxBrackets: TaxBracketRow[];
     taxTiers: TaxBracketRow[];
+    /** The running week can only be recorded from its Saturday on. */
+    canRecordCurrentWeek: boolean;
+    currentWeekRecordableFrom: string;
 }>();
 
 function formatWeekRange(recap: WeeklyRecap): string {
@@ -92,17 +95,34 @@ const sponsorshipReduction = ref(false);
 const privilegeReduction = ref(false);
 const isSubmittingCapitalSnapshot = ref(false);
 
-// Weeks without a snapshot can still be recorded afterwards to freeze their tax; past weeks with no activity are left out.
+// Weeks without a snapshot can still be recorded afterwards to freeze their tax (past weeks with no activity are left
+// out), and recorded weeks can be recorded again to change them.
 const pendingWeeks = computed(() =>
     props.weeklyRecap.filter((recap) => recap.reductions === null && (recap.weekNumber === currentWeekRecap.value?.weekNumber || recap.deliveriesAmount !== 0 || recap.profit !== 0)),
 );
-const hasPendingPastWeeks = computed(() => pendingWeeks.value.some((recap) => recap.weekNumber !== currentWeekRecap.value?.weekNumber));
+const recordedWeeks = computed(() => props.weeklyRecap.filter((recap) => recap.reductions !== null));
+const selectableWeeks = computed(() => [...pendingWeeks.value, ...recordedWeeks.value]);
 const selectedSnapshotWeek = ref<number | null>(null);
-const snapshotWeek = computed(() => pendingWeeks.value.find((recap) => recap.weekNumber === selectedSnapshotWeek.value)?.weekNumber ?? pendingWeeks.value[0]?.weekNumber ?? null);
+const snapshotRecap = computed(() => selectableWeeks.value.find((recap) => recap.weekNumber === selectedSnapshotWeek.value) ?? pendingWeeks.value[0] ?? null);
+const snapshotWeek = computed(() => snapshotRecap.value?.weekNumber ?? null);
+const isEditingRecordedWeek = computed(() => snapshotRecap.value?.reductions != null);
+const isTooEarly = computed(() => snapshotWeek.value === currentWeekRecap.value?.weekNumber && !props.canRecordCurrentWeek);
 
 function onSnapshotWeekChange(value: AcceptableValue) {
     selectedSnapshotWeek.value = Number(value);
 }
+
+// The reduction boxes show the selected week's recorded reductions (unticked for a week not recorded yet).
+watch(
+    () => [snapshotWeek.value, snapshotRecap.value?.reductions] as const,
+    () => {
+        const reductions = snapshotRecap.value?.reductions;
+        donationReduction.value = !!reductions?.donation;
+        sponsorshipReduction.value = !!reductions?.sponsorship;
+        privilegeReduction.value = !!reductions?.privilege;
+    },
+    { immediate: true },
+);
 
 function submitCapitalSnapshot() {
     isSubmittingCapitalSnapshot.value = true;
@@ -196,17 +216,18 @@ function reductionBadges(reductions: TaxReductions | null): string[] {
                 </template>
                 <p v-else class="text-xs text-muted-foreground">{{ t('admin.dashboard.capitalSnapshot.notEntered') }}</p>
 
-                <template v-if="isManager && pendingWeeks.length">
-                    <div v-if="hasPendingPastWeeks" class="space-y-2 border-t pt-3">
-                        <p class="text-xs text-muted-foreground">{{ t('admin.dashboard.capitalSnapshot.catchUpHint', { count: pendingWeeks.length }) }}</p>
+                <template v-if="isManager && selectableWeeks.length">
+                    <div v-if="selectableWeeks.length > 1" class="space-y-2 border-t pt-3">
+                        <p class="text-xs text-muted-foreground">{{ t('admin.dashboard.capitalSnapshot.weekPickerHint') }}</p>
                         <Select :model-value="snapshotWeek ?? undefined" @update:model-value="onSnapshotWeekChange">
                             <SelectTrigger class="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem v-for="recap in pendingWeeks" :key="recap.weekNumber" :value="recap.weekNumber">
+                                <SelectItem v-for="recap in selectableWeeks" :key="recap.weekNumber" :value="recap.weekNumber">
                                     S{{ recap.weekNumber }} · {{ formatWeekRange(recap) }}
                                     <span v-if="recap.weekNumber === currentWeekRecap?.weekNumber" class="text-muted-foreground">({{ t('admin.common.weekly.current') }})</span>
+                                    <span v-if="recap.reductions" class="text-muted-foreground">({{ t('admin.dashboard.capitalSnapshot.recordedTag') }})</span>
                                 </SelectItem>
                             </SelectContent>
                         </Select>
@@ -255,8 +276,10 @@ function reductionBadges(reductions: TaxReductions | null): string[] {
                         </TooltipProvider>
                     </div>
 
-                    <Button size="sm" :loading="isSubmittingCapitalSnapshot" :disabled="isSubmittingCapitalSnapshot" @click="submitCapitalSnapshot">
-                        {{ t('admin.dashboard.capitalSnapshot.saveWeek', { week: snapshotWeek }) }}
+                    <p v-if="isEditingRecordedWeek" class="text-xs text-muted-foreground">{{ t('admin.dashboard.capitalSnapshot.editHint') }}</p>
+                    <p v-if="isTooEarly" class="text-xs text-muted-foreground">{{ t('admin.dashboard.capitalSnapshot.tooEarly', { date: formatShortDate(currentWeekRecordableFrom) }) }}</p>
+                    <Button size="sm" :loading="isSubmittingCapitalSnapshot" :disabled="isSubmittingCapitalSnapshot || isTooEarly" @click="submitCapitalSnapshot">
+                        {{ t(isEditingRecordedWeek ? 'admin.dashboard.capitalSnapshot.updateWeek' : 'admin.dashboard.capitalSnapshot.saveWeek', { week: snapshotWeek }) }}
                     </Button>
                 </template>
             </div>

@@ -262,7 +262,6 @@
                 "notEntered": "Pas encore enregistrée : la taxe suit le barème actuel",
                 "save": "Enregistrer la semaine",
                 "saveWeek": "Enregistrer la semaine S{week}",
-                "catchUpHint": "{count} semaine non enregistrée : choisissez celle à clôturer (taxe calculée avec le barème actuel). | {count} semaines non enregistrées : choisissez celle à clôturer (taxe calculée avec le barème actuel).",
                 "taxReductions": {
                     "title": "Réductions fiscales du registre",
                     "hint": "Ces réductions s'appliquent sur la taxe hebdomadaire calculée, uniquement avec le système fiscal par tranches progressives.",
@@ -278,7 +277,12 @@
                         "label": "Tarif Privilège (−5 %)",
                         "description": "Forgerons, alchimistes, couturiers, taverniers & aubergistes. Tarif préférentiel d'au moins 10 % pour la Garde du Comté, et remise automatique de 5 % pour tout citoyen enregistré à Bruma."
                     }
-                }
+                },
+                "weekPickerHint": "Choisissez la semaine à enregistrer, ou une semaine déjà enregistrée pour la modifier.",
+                "recordedTag": "enregistrée",
+                "updateWeek": "Modifier l'enregistrement de S{week}",
+                "editHint": "Semaine déjà enregistrée : l'enregistrer à nouveau recalcule sa taxe avec le barème actuel et les réductions cochées.",
+                "tooEarly": "La semaine en cours ne peut être enregistrée qu'à partir du samedi {date}."
             },
             "chart": {
                 "title": "Évolution hebdomadaire"
@@ -1056,9 +1060,11 @@
             "fields": {
                 "label": "Nom / emplacement",
                 "price": "Prix hebdomadaire",
-                "tenant": "Locataire",
+                "tenant": "Locataires",
                 "tenantPlaceholder": "Choisir un locataire",
-                "noTenant": "Aucun locataire"
+                "noTenant": "Aucun locataire",
+                "addTenant": "Ajouter un locataire…",
+                "removeTenant": "Retirer {name}"
             },
             "submit": "Ajouter",
             "weekly": {
@@ -1074,7 +1080,7 @@
                 "late": "En retard",
                 "vacant": "Libre",
                 "label": "Tonneau",
-                "tenant": "Locataire",
+                "tenant": "Locataires",
                 "price": "Prix",
                 "status": "Statut",
                 "totalPaid": "Total payé",

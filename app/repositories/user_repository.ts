@@ -6,7 +6,6 @@ import User from '#models/user';
 import UserBalanceChange from '#models/user_balance_change';
 import { getWeekNumber } from '#helpers/game_week_helper';
 import BalanceChangeActionEnum from '#types/enum/balance_change_action_enum';
-import BarrelRental from '#models/barrel_rental';
 import Order from '#models/order';
 import ResourceBuyback from '#models/resource_buyback';
 import ResourceDeposit from '#models/resource_deposit';
@@ -225,9 +224,10 @@ export default class UserRepository extends BaseRepository<typeof User> {
      * Every user not yet a tenant on another barrel — open to any role. Pass `excludeRentalId`
      * (the barrel being edited) so that barrel's own current tenant stays selectable.
      */
+    /** Users renting no barrel yet (tenants of `excludeRentalId` count as eligible, to keep them on it). */
     public async findEligibleForBarrelRental(excludeRentalId?: string): Promise<User[]> {
-        const tenantedQuery = BarrelRental.query().select('userId').whereNotNull('userId');
-        if (excludeRentalId) tenantedQuery.whereNot('id', excludeRentalId);
+        const tenantedQuery = db.from('barrel_rental_tenants').select('user_id');
+        if (excludeRentalId) tenantedQuery.whereNot('barrel_rental_id', excludeRentalId);
 
         return User.query().whereNotIn('id', tenantedQuery).orderBy('username', 'asc');
     }

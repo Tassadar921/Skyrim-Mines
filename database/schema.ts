@@ -93,8 +93,23 @@ export class BarrelRentalPaymentSchema extends BaseModel {
   declare weekNumber: number
 }
 
+export class BarrelRentalTenantSchema extends BaseModel {
+  static $columns = ['barrelRentalId', 'createdAt', 'id', 'updatedAt', 'userId'] as const
+  $columns = BarrelRentalTenantSchema.$columns
+  @column()
+  declare barrelRentalId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare userId: string
+}
+
 export class BarrelRentalSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'label', 'price', 'updatedAt', 'userId'] as const
+  static $columns = ['createdAt', 'id', 'label', 'price', 'updatedAt'] as const
   $columns = BarrelRentalSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -106,8 +121,6 @@ export class BarrelRentalSchema extends BaseModel {
   declare price: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
-  @column()
-  declare userId: string | null
 }
 
 export class CastellanySchema extends BaseModel {

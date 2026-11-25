@@ -11,7 +11,8 @@ export const indexBarrelRentalValidator = vine.create({
 export const storeBarrelRentalValidator = vine.create({
     label: vine.string().trim().minLength(1).maxLength(100),
     price: vine.number().min(0),
-    userId: vine.string().uuid().nullable(),
+    /** Tenants, possibly none (vacant barrel) or several. */
+    userIds: vine.array(vine.string().uuid()).distinct(),
 });
 
 export const updateBarrelRentalValidator = storeBarrelRentalValidator;

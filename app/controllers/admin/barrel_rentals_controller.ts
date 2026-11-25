@@ -73,9 +73,14 @@ export default class BarrelRentalsController {
 
     public async store({ request, response, session, i18n }: HttpContext) {
         const data = await request.validateUsing(storeBarrelRentalValidator);
+        const takenElsewhere = await this.barrelRentalRepository.tenantsElsewhere(data.userIds);
+        if (takenElsewhere.length) {
+            session.flash('error', i18n.t('messages.admin.barrelRentals.tenantElsewhere'));
+            return response.redirect().back();
+        }
 
         try {
-            await this.barrelRentalRepository.create({ label: data.label, price: String(data.price), userId: data.userId });
+            await this.barrelRentalRepository.create({ label: data.label, price: String(data.price), userIds: data.userIds });
             session.flash('success', i18n.t('messages.admin.barrelRentals.create.success'));
         } catch (e) {
             logger.error({ err: e }, 'barrelRentals.store failed');
@@ -101,9 +106,7 @@ export default class BarrelRentalsController {
                 id: rental.id,
                 label: rental.label,
                 price: Number(rental.price),
-                userId: rental.userId,
-                username: rental.user?.username ?? null,
-                role: rental.user?.role ?? null,
+                tenants: rental.tenants.map((tenant) => ({ id: tenant.id, username: tenant.username, role: tenant.role })),
             },
             payments: payments.map((payment) => ({
                 id: payment.id,
@@ -119,9 +122,14 @@ export default class BarrelRentalsController {
 
     public async update({ request, params, response, session, i18n }: HttpContext) {
         const data = await request.validateUsing(updateBarrelRentalValidator);
+        const takenElsewhere = await this.barrelRentalRepository.tenantsElsewhere(data.userIds, params.id);
+        if (takenElsewhere.length) {
+            session.flash('error', i18n.t('messages.admin.barrelRentals.tenantElsewhere'));
+            return response.redirect().back();
+        }
 
         try {
-            await this.barrelRentalRepository.update(params.id, { label: data.label, price: String(data.price), userId: data.userId });
+            await this.barrelRentalRepository.update(params.id, { label: data.label, price: String(data.price), userIds: data.userIds });
             session.flash('success', i18n.t('messages.admin.barrelRentals.update.success'));
         } catch (e) {
             logger.error({ err: e }, 'barrelRentals.update failed');
@@ -148,7 +156,7 @@ export default class BarrelRentalsController {
 
         try {
             const rental = await this.barrelRentalRepository.findOrFail(params.id);
-            if (!rental.userId) {
+            if (!rental.tenants.length) {
                 session.flash('error', i18n.t('messages.admin.barrelRentals.payments.create.noTenant'));
                 return response.redirect().back();
             }
