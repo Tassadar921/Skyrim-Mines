@@ -16,6 +16,7 @@ import { Link } from '@adonisjs/inertia/vue';
 import { ArrowLeft } from '@lucide/vue';
 import QuantityStepper from '~/partials/stocks/QuantityStepper.vue';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 defineOptions({ layout: AdminLayout });
 
@@ -24,6 +25,7 @@ type OrganizationOption = { id: string; name: string; castellanyId: string | nul
 type AvailableWeek = { weekNumber: number; startDate: string; endDate: string };
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { pageTitle } = useAdminLayout();
 pageTitle.value = t('admin.orderArchives.create.title');
 
@@ -44,8 +46,8 @@ function formatWeekRange(week: AvailableWeek): string {
 
 const PICKUP = 'pickup';
 
-const minerais = computed(() => props.resources.filter((r) => r.type === 'minerai'));
-const lingots = computed(() => props.resources.filter((r) => r.type === 'lingot'));
+const minerais = computed(() => props.resources.filter((r) => !isMineMode.value || r.type === 'minerai'));
+const lingots = computed(() => props.resources.filter((r) => isMineMode.value && r.type === 'lingot'));
 
 const clientsWithOrganization = computed(() => props.clients.filter((client) => client.organizationName));
 const clientsWithoutOrganization = computed(() => props.clients.filter((client) => !client.organizationName));
@@ -277,7 +279,7 @@ function submit() {
         </div>
 
         <div class="space-y-3">
-            <h2 class="font-serif text-xl font-light text-slate-800 dark:text-slate-100">{{ t('admin.resources.types.minerai') }}</h2>
+            <h2 v-if="isMineMode" class="font-serif text-xl font-light text-slate-800 dark:text-slate-100">{{ t('admin.resources.types.minerai') }}</h2>
             <div class="rounded-md border">
                 <Table>
                     <TableHeader>
@@ -309,7 +311,7 @@ function submit() {
             </div>
         </div>
 
-        <div class="space-y-3">
+        <div v-if="isMineMode" class="space-y-3">
             <h2 class="font-serif text-xl font-light text-slate-800 dark:text-slate-100">{{ t('admin.resources.types.lingot') }}</h2>
             <div class="rounded-md border">
                 <Table>

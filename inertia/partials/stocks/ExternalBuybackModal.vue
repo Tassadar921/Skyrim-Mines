@@ -9,8 +9,10 @@ import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import QuantityStepper from '~/partials/stocks/QuantityStepper.vue';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 
 const props = defineProps<{
     resources: Data.Resource[];
@@ -21,7 +23,8 @@ const TYPE_ORDER: Record<string, number> = { minerai: 0, lingot: 1 };
 const orderedResources = computed(() => [...props.resources].sort((a, b) => (TYPE_ORDER[a.type] ?? 2) - (TYPE_ORDER[b.type] ?? 2)));
 
 function resourceLabel(resource: Data.Resource): string {
-    return `${resource.name} (${t(`admin.resources.types.${resource.type}`)})`;
+    // The ore / ingot kind only exists in the mine.
+    return isMineMode.value ? `${resource.name} (${t(`admin.resources.types.${resource.type}`)})` : resource.name;
 }
 
 function buildQuantities(items: Data.Resource[]): Record<string, number> {

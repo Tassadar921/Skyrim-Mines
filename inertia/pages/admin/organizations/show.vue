@@ -18,10 +18,12 @@ import DeleteButton from '~/components/ui/DeleteButton.vue';
 import { Link } from '@adonisjs/inertia/vue';
 import { ArrowLeft, Plus } from '@lucide/vue';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 defineOptions({ layout: AdminLayout });
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { pageTitle } = useAdminLayout();
 const { isManager } = useAuth();
 
@@ -97,6 +99,15 @@ function changeMemberRole(memberId: string, role: string) {
 
 const minerais = computed(() => props.resources.filter((resource) => resource.type === 'minerai'));
 const lingots = computed(() => props.resources.filter((resource) => resource.type === 'lingot'));
+// Outside the mine: a single list, no ore / ingot heading.
+const resourceGroups = computed(() =>
+    isMineMode.value
+        ? [
+              { label: t('admin.resources.types.minerai'), items: minerais.value },
+              { label: t('admin.resources.types.lingot'), items: lingots.value },
+          ]
+        : [{ label: '', items: props.resources }],
+);
 
 function buildCustomPriceInputs(resources: Data.Resource[]): Record<string, string> {
     return Object.fromEntries(resources.map((resource) => [resource.id, props.customSellPrices[resource.id] !== undefined ? String(props.customSellPrices[resource.id]) : '']));
@@ -302,15 +313,8 @@ function resetResourcePrice(resourceId: string) {
                 <p class="text-sm text-muted-foreground">{{ t('admin.organizations.resourcePrices.description') }}</p>
             </div>
 
-            <div
-                v-for="group in [
-                    { label: t('admin.resources.types.minerai'), items: minerais },
-                    { label: t('admin.resources.types.lingot'), items: lingots },
-                ]"
-                :key="group.label"
-                class="space-y-2"
-            >
-                <h3 class="text-sm font-medium text-muted-foreground">{{ group.label }}</h3>
+            <div v-for="group in resourceGroups" :key="group.label" class="space-y-2">
+                <h3 v-if="group.label" class="text-sm font-medium text-muted-foreground">{{ group.label }}</h3>
                 <div class="rounded-md border">
                     <Table>
                         <TableHeader>

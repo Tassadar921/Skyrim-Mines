@@ -12,10 +12,12 @@ import { Link } from '@adonisjs/inertia/vue';
 import { Plus, FilterX } from '@lucide/vue';
 import DraggableResourceTable from '~/partials/admin/DraggableResourceTable.vue';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 defineOptions({ layout: AdminLayout });
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { pageTitle } = useAdminLayout();
 const { isAdmin } = useAuth();
 pageTitle.value = t('admin.resources.title');
@@ -109,7 +111,7 @@ function resetFilters() {
         </div>
 
         <div class="space-y-3">
-            <h2 class="text-lg font-medium">{{ t('admin.resources.types.minerai') }}</h2>
+            <h2 v-if="isMineMode" class="text-lg font-medium">{{ t('admin.resources.types.minerai') }}</h2>
             <DraggableResourceTable
                 :resources="minerais.resources"
                 :meta="minerais.meta"
@@ -121,7 +123,7 @@ function resetFilters() {
             />
         </div>
 
-        <div class="space-y-3">
+        <div v-if="isMineMode" class="space-y-3">
             <h2 class="text-lg font-medium">{{ t('admin.resources.types.lingot') }}</h2>
             <DraggableResourceTable
                 :resources="lingots.resources"

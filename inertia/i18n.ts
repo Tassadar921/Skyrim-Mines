@@ -1,18 +1,18 @@
 import { createI18n } from 'vue-i18n';
 import fr from './lang/fr.json';
-import { adaptMessages, type WorkerNouns } from '~/lib/company_mode';
+import { adaptMessages, type CompanyVocabulary } from '~/lib/company_mode';
 
-/** Translations with the company mode's name for the workers ("mineurs", "fermiers"…). */
-export function frMessages(workerNouns?: WorkerNouns) {
-    return adaptMessages(fr, workerNouns);
+/** Translations with the company mode's words (workers' name, products instead of ores / ingots…). */
+export function frMessages(vocabulary?: CompanyVocabulary) {
+    return adaptMessages(fr, vocabulary);
 }
 
-export function createI18nInstance(locale: string, workerNouns?: WorkerNouns) {
+export function createI18nInstance(locale: string, vocabulary?: CompanyVocabulary) {
     return createI18n({
         legacy: false,
         globalInjection: true,
         locale,
         fallbackLocale: 'fr',
-        messages: { fr: frMessages(workerNouns) },
+        messages: { fr: frMessages(vocabulary) },
     });
 }

@@ -162,6 +162,12 @@ const routes = {
     tokens: [{"old":"/admin/site-settings/logo","type":0,"val":"admin","end":""},{"old":"/admin/site-settings/logo","type":0,"val":"site-settings","end":""},{"old":"/admin/site-settings/logo","type":0,"val":"logo","end":""}],
     types: placeholder as Registry['admin.siteSettings.destroyLogo']['types'],
   },
+  'admin.siteSettings.updateLandingTitle': {
+    methods: ["PUT"],
+    pattern: '/admin/site-settings/landing-title',
+    tokens: [{"old":"/admin/site-settings/landing-title","type":0,"val":"admin","end":""},{"old":"/admin/site-settings/landing-title","type":0,"val":"site-settings","end":""},{"old":"/admin/site-settings/landing-title","type":0,"val":"landing-title","end":""}],
+    types: placeholder as Registry['admin.siteSettings.updateLandingTitle']['types'],
+  },
   'admin.siteSettings.updateSubtitle': {
     methods: ["PUT"],
     pattern: '/admin/site-settings/subtitle',

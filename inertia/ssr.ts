@@ -11,7 +11,7 @@ import { resolvePageComponent } from '@adonisjs/inertia/helpers';
 import { createI18nInstance } from '~/i18n';
 
 export default function render(page: any) {
-    const i18n = createI18nInstance('fr', page.props?.workerNouns);
+    const i18n = createI18nInstance('fr', page.props?.vocabulary);
 
     return createInertiaApp({
         page,

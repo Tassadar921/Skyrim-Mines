@@ -6,6 +6,10 @@ export const updateLogoValidator = vine.create({
     logo: vine.file({ size: '5mb', extnames: ['jpg', 'jpeg', 'png', 'webp'] }),
 });
 
+export const updateLandingTitleValidator = vine.create({
+    landingTitle: vine.string().trim().maxLength(100).optional(),
+});
+
 export const updateSubtitleValidator = vine.create({
     subtitle: vine.string().trim().maxLength(255).optional(),
 });

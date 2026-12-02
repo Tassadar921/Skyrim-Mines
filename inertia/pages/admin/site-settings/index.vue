@@ -74,6 +74,14 @@ function removeLogo() {
     router.delete(urlFor('admin.siteSettings.destroyLogo'), { preserveScroll: true, onFinish: () => (isRemovingLogo.value = false) });
 }
 
+const landingTitleInput = ref(page.props.landingTitle ?? '');
+const isSubmittingLandingTitle = ref(false);
+
+function submitLandingTitle() {
+    isSubmittingLandingTitle.value = true;
+    router.put(urlFor('admin.siteSettings.updateLandingTitle'), { landingTitle: landingTitleInput.value }, { preserveScroll: true, onFinish: () => (isSubmittingLandingTitle.value = false) });
+}
+
 const subtitleInput = ref(page.props.subtitle ?? '');
 const isSubmittingSubtitle = ref(false);
 
@@ -119,6 +127,15 @@ function resetWeekOneStart() {
                     <input ref="logoInputRef" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden" @change="onLogoChange" />
                 </div>
             </div>
+        </div>
+
+        <div class="rounded-md border p-5 space-y-4">
+            <div class="text-sm font-medium">{{ t('admin.siteSettings.landingTitle.title') }}</div>
+            <Input v-model="landingTitleInput" :label="t('admin.siteSettings.landingTitle.field')" maxlength="100" :readonly="!isAdmin" />
+            <p class="text-xs text-muted-foreground">{{ t('admin.siteSettings.landingTitle.hint', { default: t('home.title') }) }}</p>
+            <Button v-if="isAdmin" size="sm" :loading="isSubmittingLandingTitle" :disabled="isSubmittingLandingTitle" @click="submitLandingTitle">
+                {{ t('admin.siteSettings.landingTitle.save') }}
+            </Button>
         </div>
 
         <div class="rounded-md border p-5 space-y-4">

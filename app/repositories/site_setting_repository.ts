@@ -40,6 +40,13 @@ export default class SiteSettingRepository extends BaseRepository<typeof SiteSet
         return setting;
     }
 
+    public async updateLandingTitle(landingTitle: string | null): Promise<SiteSetting> {
+        const setting = await this.get();
+        setting.landingTitle = landingTitle;
+        await setting.save();
+        return setting;
+    }
+
     public async updateSubtitle(subtitle: string | null): Promise<SiteSetting> {
         const setting = await this.get();
         setting.subtitle = subtitle;

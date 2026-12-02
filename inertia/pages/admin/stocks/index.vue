@@ -20,6 +20,7 @@ import OreDistributionChart from '~/partials/stats/OreDistributionChart.vue';
 import { formatShortDate } from '~/lib/date_format';
 import type { AcceptableValue } from 'reka-ui';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 defineOptions({ layout: AdminLayout });
 
@@ -33,6 +34,7 @@ type WeeklyOreStat = { weekNumber: number; startDate: string; endDate: string; t
 type Stats = { ores: OreRef[]; oreTotals: OreQuantity[]; weeklyOreStats: WeeklyOreStat[] };
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { pageTitle } = useAdminLayout();
 const { isManager } = useAuth();
 pageTitle.value = t('admin.stocks.title');
@@ -43,8 +45,8 @@ const props = defineProps<{
     stats: Stats;
 }>();
 
-const minerais = computed(() => props.resources.filter((r) => r.type === 'minerai'));
-const lingots = computed(() => props.resources.filter((r) => r.type === 'lingot'));
+const minerais = computed(() => props.resources.filter((r) => !isMineMode.value || r.type === 'minerai'));
+const lingots = computed(() => props.resources.filter((r) => isMineMode.value && r.type === 'lingot'));
 
 function toResourceQuantityMap(items: ResourceStockLine[]): ResourceQuantities {
     return Object.fromEntries(items.map((item) => [item.id, { quantityBarrel: item.quantityBarrel, quantityPurchased: item.quantityPurchased }]));
@@ -148,11 +150,11 @@ function formatWeekRange(week: WeeklyOreStat): string {
             </div>
 
             <div class="space-y-3">
-                <h2 class="font-serif text-2xl font-light">{{ t('admin.resources.types.minerai') }}</h2>
+                <h2 v-if="isMineMode" class="font-serif text-2xl font-light">{{ t('admin.resources.types.minerai') }}</h2>
                 <StockResourceTable :resources="minerais" :quantities="resourceQuantities" editable-purchased editable-barrel-total @update-purchased="updatePurchased" />
             </div>
 
-            <div class="space-y-3">
+            <div v-if="isMineMode" class="space-y-3">
                 <h2 class="font-serif text-2xl font-light">{{ t('admin.resources.types.lingot') }}</h2>
                 <StockResourceTable :resources="lingots" :quantities="resourceQuantities" editable-purchased editable-barrel-total @update-purchased="updatePurchased" />
             </div>

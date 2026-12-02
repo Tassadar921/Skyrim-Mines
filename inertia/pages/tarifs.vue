@@ -4,16 +4,18 @@ import { Head } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 
 const props = defineProps<{
     resources: Data.Resource[];
     isClient: boolean;
 }>();
 
-const minerais = computed(() => props.resources.filter((r) => r.type === 'minerai'));
-const lingots = computed(() => props.resources.filter((r) => r.type === 'lingot'));
+const minerais = computed(() => props.resources.filter((r) => !isMineMode.value || r.type === 'minerai'));
+const lingots = computed(() => props.resources.filter((r) => isMineMode.value && r.type === 'lingot'));
 </script>
 
 <template>
@@ -25,7 +27,7 @@ const lingots = computed(() => props.resources.filter((r) => r.type === 'lingot'
 
         <div class="max-w-3xl mx-auto space-y-10">
             <div class="space-y-3">
-                <h2 class="font-serif text-2xl font-light text-slate-800 dark:text-slate-100">{{ t('admin.resources.types.minerai') }}</h2>
+                <h2 v-if="isMineMode" class="font-serif text-2xl font-light text-slate-800 dark:text-slate-100">{{ t('admin.resources.types.minerai') }}</h2>
                 <div class="rounded-md border">
                     <Table>
                         <TableHeader>
@@ -53,7 +55,7 @@ const lingots = computed(() => props.resources.filter((r) => r.type === 'lingot'
                 </div>
             </div>
 
-            <div class="space-y-3">
+            <div v-if="isMineMode" class="space-y-3">
                 <h2 class="font-serif text-2xl font-light text-slate-800 dark:text-slate-100">{{ t('admin.resources.types.lingot') }}</h2>
                 <div class="rounded-md border">
                     <Table>

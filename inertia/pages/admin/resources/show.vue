@@ -14,10 +14,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 import { Link } from '@adonisjs/inertia/vue';
 import { ArrowLeft } from '@lucide/vue';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 defineOptions({ layout: AdminLayout });
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { pageTitle } = useAdminLayout();
 const { isAdmin } = useAuth();
 
@@ -71,7 +73,7 @@ function submit() {
                 </Link>
             </Button>
             <div class="flex items-center gap-2">
-                <Button v-if="resource.type === 'lingot'" variant="outline" as-child>
+                <Button v-if="isMineMode && resource.type === 'lingot'" variant="outline" as-child>
                     <Link :route="'admin.resources.recipe.edit'" :params="{ id: resource.id }">
                         {{ t('admin.resources.recipe.title') }}
                     </Link>
@@ -85,7 +87,7 @@ function submit() {
         <div class="rounded-md border p-5 space-y-4">
             <Input v-model="name" :label="t('admin.resources.create.fields.name')" maxlength="100" required :readonly="!isAdmin" />
 
-            <div class="space-y-1">
+            <div v-if="isMineMode" class="space-y-1">
                 <Label>{{ t('admin.resources.create.fields.type') }}</Label>
                 <Select v-model="type" :disabled="!isAdmin">
                     <SelectTrigger>

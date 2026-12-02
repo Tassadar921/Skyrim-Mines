@@ -30,10 +30,12 @@ import { Link } from '@adonisjs/inertia/vue';
 import { ArrowLeft, UserCircle, HandCoins } from '@lucide/vue';
 import { canHaveBalance } from '~/lib/user_balance';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 defineOptions({ layout: AdminLayout });
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { pageTitle } = useAdminLayout();
 const { isAdmin, isManager } = useAuth();
 
@@ -150,8 +152,8 @@ watch(
     },
 );
 
-const mineraiEntries = computed(() => props.barrelEntries.filter((entry) => entry.resourceType === 'minerai'));
-const lingotEntries = computed(() => props.barrelEntries.filter((entry) => entry.resourceType === 'lingot'));
+const mineraiEntries = computed(() => props.barrelEntries.filter((entry) => !isMineMode.value || entry.resourceType === 'minerai'));
+const lingotEntries = computed(() => props.barrelEntries.filter((entry) => isMineMode.value && entry.resourceType === 'lingot'));
 
 const barrelDebounceTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
@@ -274,7 +276,7 @@ function updateBarrelQuantity(entry: BarrelEntry, value: number) {
             <Label>{{ t('admin.barrel.title') }}</Label>
 
             <div class="space-y-2">
-                <h3 class="text-sm font-medium text-muted-foreground">{{ t('admin.resources.types.minerai') }}</h3>
+                <h3 v-if="isMineMode" class="text-sm font-medium text-muted-foreground">{{ t('admin.resources.types.minerai') }}</h3>
                 <div class="rounded-md border">
                     <Table>
                         <TableHeader>
@@ -303,7 +305,7 @@ function updateBarrelQuantity(entry: BarrelEntry, value: number) {
                 </div>
             </div>
 
-            <div class="space-y-2">
+            <div v-if="isMineMode" class="space-y-2">
                 <h3 class="text-sm font-medium text-muted-foreground">{{ t('admin.resources.types.lingot') }}</h3>
                 <div class="rounded-md border">
                     <Table>

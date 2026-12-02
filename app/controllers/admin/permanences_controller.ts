@@ -4,6 +4,7 @@ import SiteSettingRepository from '#repositories/site_setting_repository';
 import ResourceRepository from '#repositories/resource_repository';
 import PermanenceSlotRepository from '#repositories/permanence_slot_repository';
 import ResourceTypeEnum from '#types/enum/resource_type_enum';
+import { isMineMode } from '#helpers/company_mode_helper';
 import type Resource from '#models/resource';
 import { storeSlotValidator, updateBuybackValidator, updateRecruitingValidator, updateSlotDurationValidator } from '#validators/admin/permanences';
 
@@ -26,7 +27,8 @@ export default class PermanencesController {
         return inertia.render('admin/permanences/index', {
             settings: {
                 isRecruiting: siteSetting.isRecruiting,
-                buyback: { ores: ores.map(toBuybackRow), ingots: ingots.map(toBuybackRow) },
+                // Outside the mine there is a single kind of resource: one table, nothing about ingots.
+                buyback: isMineMode(siteSetting.companyMode) ? { ores: ores.map(toBuybackRow), ingots: ingots.map(toBuybackRow) } : { ores: [...ores, ...ingots].map(toBuybackRow), ingots: [] },
                 slots: slots.map((slot) => ({ id: slot.id, weekday: slot.weekday, time: slot.time, durationMinutes: slot.durationMinutes })),
             },
         });

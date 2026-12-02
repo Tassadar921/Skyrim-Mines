@@ -12,9 +12,11 @@ export default class ResourceRepository extends BaseRepository<typeof Resource> 
         return Resource.query().orderBy('type', 'asc').orderBy('order', 'asc');
     }
 
-    public async paginate(params: { type: ResourceTypeEnum; page: number; perPage: number; sort?: string; dir: 'asc' | 'desc'; search?: string }) {
+    /** `type` undefined: every resource (modes other than the mine have a single kind of resource). */
+    public async paginate(params: { type?: ResourceTypeEnum; page: number; perPage: number; sort?: string; dir: 'asc' | 'desc'; search?: string }) {
         const { type, page, perPage, sort, dir, search } = params;
-        const q = Resource.query().where('type', type);
+        const q = Resource.query();
+        if (type) q.where('type', type);
         if (search) {
             q.whereILike('name', `%${search}%`);
         }

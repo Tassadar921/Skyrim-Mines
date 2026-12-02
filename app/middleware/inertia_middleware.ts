@@ -3,7 +3,7 @@ import type { NextFn } from '@adonisjs/core/types/http';
 import UserTransformer from '#transformers/user_transformer';
 import SiteSettingRepository from '#repositories/site_setting_repository';
 import OrganizationRepository from '#repositories/organization_repository';
-import { adaptWorkerVocabulary, workerNouns } from '#helpers/company_mode_helper';
+import { adaptVocabulary, companyVocabulary } from '#helpers/company_mode_helper';
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware';
 
 const DEFAULT_LOGO_URL = '/logo.png';
@@ -32,9 +32,9 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
             .map((code: string) => errorsBag[code])[0];
 
         const siteSetting = await this.siteSettingRepository.getWithLogo();
-        // Server messages are written for the mine; the workers get the name of the company's mode.
-        const nouns = workerNouns(siteSetting.companyMode);
-        const adapt = (text: string | undefined) => (text ? adaptWorkerVocabulary(text, nouns) : text);
+        // Server messages are written for the mine; the words follow the company's mode (workers, products).
+        const vocabulary = companyVocabulary(siteSetting.companyMode);
+        const adapt = (text: string | undefined) => (text ? adaptVocabulary(text, vocabulary) : text);
 
         /**
          * Data shared with all Inertia pages. Make sure you are using
@@ -48,10 +48,12 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
             }),
             user: ctx.inertia.always(auth?.user ? { ...new UserTransformer(auth.user).toObject(), organizationEnabled: await this.isOrganizationEnabled(auth.user.organizationId) } : undefined),
             logoUrl: ctx.inertia.always(siteSetting.logoFile?.path ?? DEFAULT_LOGO_URL),
+            /** Custom landing page title; undefined keeps the default one. */
+            landingTitle: ctx.inertia.always(siteSetting.landingTitle ?? undefined),
             subtitle: ctx.inertia.always(siteSetting.subtitle ?? undefined),
             companyMode: ctx.inertia.always(siteSetting.companyMode),
-            /** What the workers are called in this mode; the front end swaps it into its translations. */
-            workerNouns: ctx.inertia.always(nouns),
+            /** Words of this mode (workers, products); the front end swaps them into its translations. */
+            vocabulary: ctx.inertia.always(vocabulary),
         };
     }
 

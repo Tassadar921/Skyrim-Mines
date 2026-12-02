@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { TrendingUp } from '@lucide/vue';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '~/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 /**
  * Per ore, the floor set by the fixed weekly orders, the estimated total need (ore sold as is + ore going into the ingots expected to sell) and the
@@ -25,6 +26,7 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 
 const quantityFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 
@@ -116,6 +118,6 @@ function onWeekChange(value: unknown) {
         </div>
 
         <p v-if="estimate" class="text-xs text-muted-foreground">{{ t('admin.ventes.stats.estimate.minimumHelp') }}</p>
-        <p v-if="estimate" class="text-xs text-muted-foreground">{{ t('admin.ventes.stats.estimate.oreNeedHelp') }}</p>
+        <p v-if="estimate" class="text-xs text-muted-foreground">{{ t(isMineMode ? 'admin.ventes.stats.estimate.oreNeedHelp' : 'admin.ventes.stats.estimate.oreNeedHelpSingleKind') }}</p>
     </div>
 </template>

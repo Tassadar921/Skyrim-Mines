@@ -319,6 +319,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/site_settings_controller').default['destroyLogo']>>>
     }
   }
+  'admin.siteSettings.updateLandingTitle': {
+    methods: ["PUT"]
+    pattern: '/admin/site-settings/landing-title'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin/site_settings').updateLandingTitleValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin/site_settings').updateLandingTitleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin/site_settings_controller').default['updateLandingTitle']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/site_settings_controller').default['updateLandingTitle']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'admin.siteSettings.updateSubtitle': {
     methods: ["PUT"]
     pattern: '/admin/site-settings/subtitle'

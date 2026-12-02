@@ -4,7 +4,14 @@ import logger from '@adonisjs/core/services/logger';
 import SiteSettingRepository from '#repositories/site_setting_repository';
 import FileRepository from '#repositories/file_repository';
 import type TaxSystemEnum from '#types/enum/tax_system_enum';
-import { updateCompanyModeValidator, updateLogoValidator, updateSubtitleValidator, updateTaxSystemValidator, updateWeekOneStartValidator } from '#validators/admin/site_settings';
+import {
+    updateCompanyModeValidator,
+    updateLandingTitleValidator,
+    updateLogoValidator,
+    updateSubtitleValidator,
+    updateTaxSystemValidator,
+    updateWeekOneStartValidator,
+} from '#validators/admin/site_settings';
 import type CompanyModeEnum from '#types/enum/company_mode_enum';
 import { storeUploadedFile, deleteStoredFile } from '#helpers/file_storage_helper';
 import { DEFAULT_GAME_WEEK_ONE_START } from '#helpers/game_week_helper';
@@ -72,6 +79,21 @@ export default class SiteSettingsController {
         } catch (e) {
             logger.error({ err: e }, 'siteSettings.destroyLogo failed');
             session.flash('error', i18n.t('messages.admin.siteSettings.logo.destroy.error'));
+        }
+
+        return response.redirect().back();
+    }
+
+    /** Empty clears it: the landing page shows its default title again. */
+    public async updateLandingTitle({ request, response, session, i18n }: HttpContext) {
+        const { landingTitle } = await request.validateUsing(updateLandingTitleValidator);
+
+        try {
+            await this.siteSettingRepository.updateLandingTitle(landingTitle?.length ? landingTitle : null);
+            session.flash('success', i18n.t('messages.admin.siteSettings.landingTitle.update.success'));
+        } catch (e) {
+            logger.error({ err: e }, 'siteSettings.updateLandingTitle failed');
+            session.flash('error', i18n.t('messages.admin.siteSettings.landingTitle.update.error'));
         }
 
         return response.redirect().back();

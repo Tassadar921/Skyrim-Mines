@@ -10,10 +10,12 @@ import DepositModal from '~/partials/deposit/DepositModal.vue';
 import PermanenceTodayCard, { type PermanenceToday } from '~/partials/permanences/PermanenceTodayCard.vue';
 import BuybackModal from '~/partials/buyback/BuybackModal.vue';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 type ResourceWithBarrel = Data.Resource & { quantityBarrel: number; myQuantityBarrel: number };
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { isAdmin } = useAuth();
 const page = usePage<Data.SharedProps>();
 
@@ -26,13 +28,13 @@ const props = defineProps<{
     permanencesToday: PermanenceToday[] | null;
 }>();
 
-const minerais = computed(() => props.resources.filter((r) => r.type === 'minerai' && r.quantityBarrel > 0));
-const lingots = computed(() => props.resources.filter((r) => r.type === 'lingot' && r.quantityBarrel > 0));
+const minerais = computed(() => props.resources.filter((r) => (!isMineMode.value || r.type === 'minerai') && r.quantityBarrel > 0));
+const lingots = computed(() => props.resources.filter((r) => isMineMode.value && r.type === 'lingot' && r.quantityBarrel > 0));
 
 const totalBarrelValue = computed(() => props.resources.reduce((sum, resource) => sum + resource.buyPrice * resource.quantityBarrel, 0));
 
-const myMinerais = computed(() => props.resources.filter((r) => r.type === 'minerai' && r.myQuantityBarrel > 0));
-const myLingots = computed(() => props.resources.filter((r) => r.type === 'lingot' && r.myQuantityBarrel > 0));
+const myMinerais = computed(() => props.resources.filter((r) => (!isMineMode.value || r.type === 'minerai') && r.myQuantityBarrel > 0));
+const myLingots = computed(() => props.resources.filter((r) => isMineMode.value && r.type === 'lingot' && r.myQuantityBarrel > 0));
 
 const totalMyBarrelValue = computed(() => props.resources.reduce((sum, resource) => sum + resource.buyPrice * resource.myQuantityBarrel, 0));
 
@@ -79,7 +81,7 @@ onUnmounted(() => {
     <Head :title="t('title')" />
     <div class="min-h-screen pt-32 pb-24 px-[8%] space-y-16">
         <div class="flex flex-col items-center text-center gap-6">
-            <h1 class="font-serif text-4xl font-light text-slate-800 dark:text-slate-100">{{ t('home.title') }}</h1>
+            <h1 class="font-serif text-4xl font-light text-slate-800 dark:text-slate-100">{{ page.props.landingTitle || t('home.title') }}</h1>
             <p v-if="page.props.subtitle" class="max-w-2xl font-serif text-xl font-light text-slate-500 dark:text-slate-400">{{ page.props.subtitle }}</p>
             <p v-if="page.props.user && canHaveBalance(page.props.user.role)" class="text-sm text-slate-600 dark:text-slate-300">
                 {{ t('home.balance', { amount: page.props.user.balance.toFixed(2) }) }}
@@ -96,7 +98,7 @@ onUnmounted(() => {
             <h2 class="font-serif text-2xl font-light text-slate-800 dark:text-slate-100 text-center">{{ t('home.myBarrel.title') }}</h2>
 
             <div v-if="myMinerais.length" class="space-y-3">
-                <h3 class="text-lg font-medium">{{ t('admin.resources.types.minerai') }}</h3>
+                <h3 v-if="isMineMode" class="text-lg font-medium">{{ t('admin.resources.types.minerai') }}</h3>
                 <div class="rounded-md border">
                     <Table>
                         <TableHeader>
@@ -115,7 +117,7 @@ onUnmounted(() => {
                 </div>
             </div>
 
-            <div v-if="myLingots.length" class="space-y-3">
+            <div v-if="isMineMode && myLingots.length" class="space-y-3">
                 <h3 class="text-lg font-medium">{{ t('admin.resources.types.lingot') }}</h3>
                 <div class="rounded-md border">
                     <Table>
@@ -145,7 +147,7 @@ onUnmounted(() => {
             <h2 class="font-serif text-2xl font-light text-slate-800 dark:text-slate-100 text-center">{{ t('home.barrel.title') }}</h2>
 
             <div v-if="minerais.length" class="space-y-3">
-                <h3 class="text-lg font-medium">{{ t('admin.resources.types.minerai') }}</h3>
+                <h3 v-if="isMineMode" class="text-lg font-medium">{{ t('admin.resources.types.minerai') }}</h3>
                 <div class="rounded-md border">
                     <Table>
                         <TableHeader>
@@ -164,7 +166,7 @@ onUnmounted(() => {
                 </div>
             </div>
 
-            <div v-if="lingots.length" class="space-y-3">
+            <div v-if="isMineMode && lingots.length" class="space-y-3">
                 <h3 class="text-lg font-medium">{{ t('admin.resources.types.lingot') }}</h3>
                 <div class="rounded-md border">
                     <Table>

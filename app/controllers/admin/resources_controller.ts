@@ -4,13 +4,22 @@ import ResourceRepository from '#repositories/resource_repository';
 import ResourceRecipeLineRepository from '#repositories/resource_recipe_line_repository';
 import ResourceTransformer from '#transformers/resource_transformer';
 import ResourceTypeEnum from '#types/enum/resource_type_enum';
+import SiteSettingRepository from '#repositories/site_setting_repository';
+import { isMineMode } from '#helpers/company_mode_helper';
 import { createResourceValidator, updateResourceValidator, reorderResourcesValidator, indexResourceValidator } from '#validators/admin/resources';
 
 export default class ResourcesController {
     constructor(
         private readonly resourceRepository: ResourceRepository = new ResourceRepository(),
         private readonly resourceRecipeLineRepository: ResourceRecipeLineRepository = new ResourceRecipeLineRepository(),
+        private readonly siteSettingRepository: SiteSettingRepository = new SiteSettingRepository(),
     ) {}
+
+    /** Outside the mine, resources have a single kind: whatever the form sends, they are stored as such. */
+    private async resourceType(requested: ResourceTypeEnum): Promise<ResourceTypeEnum> {
+        const siteSetting = await this.siteSettingRepository.get();
+        return isMineMode(siteSetting.companyMode) ? requested : ResourceTypeEnum.MINERAI;
+    }
 
     public async index({ inertia, request }: HttpContext) {
         const { mineraiPage, lingotPage, sort, dir, search } = await request.validateUsing(indexResourceValidator);
@@ -19,8 +28,11 @@ export default class ResourcesController {
         const mineraiCurrentPage = mineraiPage ?? 1;
         const lingotCurrentPage = lingotPage ?? 1;
 
+        // Outside the mine every resource is listed together in the first list (the page hides the ingots one).
+        const siteSetting = await this.siteSettingRepository.get();
+        const mineMode = isMineMode(siteSetting.companyMode);
         const [minerais, lingots] = await Promise.all([
-            this.resourceRepository.paginate({ type: ResourceTypeEnum.MINERAI, page: mineraiCurrentPage, perPage: 20, sort, dir: currentDir, search }),
+            this.resourceRepository.paginate({ type: mineMode ? ResourceTypeEnum.MINERAI : undefined, page: mineraiCurrentPage, perPage: 20, sort, dir: currentDir, search }),
             this.resourceRepository.paginate({ type: ResourceTypeEnum.LINGOT, page: lingotCurrentPage, perPage: 20, sort, dir: currentDir, search }),
         ]);
 
@@ -50,7 +62,7 @@ export default class ResourcesController {
         try {
             await this.resourceRepository.create({
                 name: data.name,
-                type: data.type,
+                type: await this.resourceType(data.type as ResourceTypeEnum),
                 buyPrice: String(data.buyPrice),
                 sellPrice: String(data.sellPrice),
             });
@@ -85,7 +97,7 @@ export default class ResourcesController {
         try {
             await this.resourceRepository.update(params.id, {
                 name: data.name,
-                type: data.type,
+                type: await this.resourceType(data.type as ResourceTypeEnum),
                 buyPrice: String(data.buyPrice),
                 sellPrice: String(data.sellPrice),
                 buybackSplit: buybackSplit && { minerShare: buybackSplit.minerShare.toFixed(2), sharedShare: buybackSplit.sharedShare.toFixed(2) },

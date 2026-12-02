@@ -10,16 +10,19 @@ import { Label } from '~/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select';
 import { Link } from '@adonisjs/inertia/vue';
 import { ArrowLeft } from '@lucide/vue';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 defineOptions({ layout: AdminLayout });
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { pageTitle } = useAdminLayout();
 pageTitle.value = t('admin.resources.create.title');
 
 const form = useForm({
     name: '',
-    type: '',
+    // Outside the mine there is a single kind of resource, never chosen nor shown.
+    type: isMineMode.value ? '' : 'minerai',
     buyPrice: '',
     sellPrice: '',
 });
@@ -43,7 +46,7 @@ function submit() {
         <div class="rounded-md border p-5 space-y-4">
             <Input v-model="form.name" :label="t('admin.resources.create.fields.name')" :error="form.errors.name" maxlength="100" required />
 
-            <div class="space-y-1">
+            <div v-if="isMineMode" class="space-y-1">
                 <Label>{{ t('admin.resources.create.fields.type') }}</Label>
                 <Select v-model="form.type">
                     <SelectTrigger>

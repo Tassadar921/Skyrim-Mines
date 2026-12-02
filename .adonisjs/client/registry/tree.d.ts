@@ -57,6 +57,7 @@ export interface ApiDefinition {
       index: typeof routes['admin.siteSettings.index']
       updateLogo: typeof routes['admin.siteSettings.updateLogo']
       destroyLogo: typeof routes['admin.siteSettings.destroyLogo']
+      updateLandingTitle: typeof routes['admin.siteSettings.updateLandingTitle']
       updateSubtitle: typeof routes['admin.siteSettings.updateSubtitle']
       updateTaxSystem: typeof routes['admin.siteSettings.updateTaxSystem']
       updateCompanyMode: typeof routes['admin.siteSettings.updateCompanyMode']

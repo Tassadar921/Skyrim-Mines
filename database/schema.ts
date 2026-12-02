@@ -642,7 +642,7 @@ export class SalesEstimateSchema extends BaseModel {
 }
 
 export class SiteSettingSchema extends BaseModel {
-  static $columns = ['barrelMapFileId', 'companyMode', 'createdAt', 'id', 'isRecruiting', 'logoFileId', 'subtitle', 'taxSystem', 'updatedAt', 'weekOneStart'] as const
+  static $columns = ['barrelMapFileId', 'companyMode', 'createdAt', 'id', 'isRecruiting', 'landingTitle', 'logoFileId', 'subtitle', 'taxSystem', 'updatedAt', 'weekOneStart'] as const
   $columns = SiteSettingSchema.$columns
   @column()
   declare barrelMapFileId: string | null
@@ -654,6 +654,8 @@ export class SiteSettingSchema extends BaseModel {
   declare id: string
   @column()
   declare isRecruiting: boolean
+  @column()
+  declare landingTitle: string | null
   @column()
   declare logoFileId: string | null
   @column()

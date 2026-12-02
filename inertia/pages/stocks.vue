@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import StockResourceTable from '~/partials/stocks/StockResourceTable.vue';
 import StockMaterialTable from '~/partials/stocks/StockMaterialTable.vue';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 type ResourceStockLine = { id: string; quantityBarrel: number; quantityPurchased: number };
 type ResourceQuantities = Record<string, { quantityBarrel: number; quantityPurchased: number }>;
@@ -12,14 +13,15 @@ type MaterialStockLine = { id: string; quantity: number };
 type MaterialQuantities = Record<string, number>;
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 
 const props = defineProps<{
     resources: (Data.Resource & ResourceStockLine)[];
     materials: (Data.Material & MaterialStockLine)[];
 }>();
 
-const minerais = computed(() => props.resources.filter((r) => r.type === 'minerai'));
-const lingots = computed(() => props.resources.filter((r) => r.type === 'lingot'));
+const minerais = computed(() => props.resources.filter((r) => !isMineMode.value || r.type === 'minerai'));
+const lingots = computed(() => props.resources.filter((r) => isMineMode.value && r.type === 'lingot'));
 
 function toResourceQuantityMap(items: ResourceStockLine[]): ResourceQuantities {
     return Object.fromEntries(items.map((item) => [item.id, { quantityBarrel: item.quantityBarrel, quantityPurchased: item.quantityPurchased }]));
@@ -44,11 +46,11 @@ const totalStockValue = computed(() => props.resources.reduce((sum, resource) =>
 
         <div class="max-w-5xl mx-auto space-y-10">
             <div class="space-y-3">
-                <h2 class="font-serif text-2xl font-light text-slate-800 dark:text-slate-100">{{ t('admin.resources.types.minerai') }}</h2>
+                <h2 v-if="isMineMode" class="font-serif text-2xl font-light text-slate-800 dark:text-slate-100">{{ t('admin.resources.types.minerai') }}</h2>
                 <StockResourceTable :resources="minerais" :quantities="resourceQuantities" />
             </div>
 
-            <div class="space-y-3">
+            <div v-if="isMineMode" class="space-y-3">
                 <h2 class="font-serif text-2xl font-light text-slate-800 dark:text-slate-100">{{ t('admin.resources.types.lingot') }}</h2>
                 <StockResourceTable :resources="lingots" :quantities="resourceQuantities" />
             </div>

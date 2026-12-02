@@ -10,19 +10,21 @@ import { Button } from '~/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select';
 import QuantityStepper from '~/partials/stocks/QuantityStepper.vue';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 /** `lockedQuantity`: part already bought back from the barrel, below which the deposit can't go (nor move or be deleted while > 0). */
 type MyDeposit = { id: string; resourceId: string; quantity: number; createdAt: string; lockedQuantity: number };
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 
 const props = defineProps<{
     resources: Data.Resource[];
     myDeposits: MyDeposit[];
 }>();
 
-const minerais = computed(() => props.resources.filter((r) => r.type === 'minerai'));
-const lingots = computed(() => props.resources.filter((r) => r.type === 'lingot'));
+const minerais = computed(() => props.resources.filter((r) => !isMineMode.value || r.type === 'minerai'));
+const lingots = computed(() => props.resources.filter((r) => isMineMode.value && r.type === 'lingot'));
 
 function buildQuantities(items: Data.Resource[]): Record<string, number> {
     return Object.fromEntries(items.map((item) => [item.id, 0]));
@@ -143,7 +145,7 @@ function submitDeposit() {
 
             <div class="space-y-6">
                 <div class="space-y-2">
-                    <h3 class="text-sm font-medium text-muted-foreground">{{ t('admin.resources.types.minerai') }}</h3>
+                    <h3 v-if="isMineMode" class="text-sm font-medium text-muted-foreground">{{ t('admin.resources.types.minerai') }}</h3>
                     <div class="rounded-md border">
                         <Table>
                             <TableHeader>
@@ -164,7 +166,7 @@ function submitDeposit() {
                     </div>
                 </div>
 
-                <div class="space-y-2">
+                <div v-if="isMineMode" class="space-y-2">
                     <h3 class="text-sm font-medium text-muted-foreground">{{ t('admin.resources.types.lingot') }}</h3>
                     <div class="rounded-md border">
                         <Table>

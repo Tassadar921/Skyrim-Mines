@@ -7,7 +7,7 @@ import { TuyauProvider } from '@adonisjs/inertia/vue';
 import { createSSRApp, type DefineComponent, h } from 'vue';
 import { resolvePageComponent } from '@adonisjs/inertia/helpers';
 import { createI18nInstance, frMessages } from '~/i18n';
-import type { WorkerNouns } from '~/lib/company_mode';
+import { sameVocabulary, type CompanyVocabulary } from '~/lib/company_mode';
 
 createInertiaApp({
     resolve: (name: string) => {
@@ -15,15 +15,15 @@ createInertiaApp({
     },
 
     setup({ el, App, props, plugin }): void {
-        let workerNouns = props.initialPage.props.workerNouns as WorkerNouns | undefined;
-        const i18n = createI18nInstance('fr', workerNouns);
+        let vocabulary = props.initialPage.props.vocabulary as CompanyVocabulary | undefined;
+        const i18n = createI18nInstance('fr', vocabulary);
 
-        // The company mode can change while browsing (owners set it in the settings): the workers' name follows.
+        // The company mode can change while browsing (owners set it in the settings): the words follow.
         router.on('navigate', (event) => {
-            const nouns = event.detail.page.props.workerNouns as WorkerNouns | undefined;
-            if (nouns && nouns.plural !== workerNouns?.plural) {
-                workerNouns = nouns;
-                i18n.global.setLocaleMessage('fr', frMessages(nouns));
+            const next = event.detail.page.props.vocabulary as CompanyVocabulary | undefined;
+            if (next && !sameVocabulary(next, vocabulary)) {
+                vocabulary = next;
+                i18n.global.setLocaleMessage('fr', frMessages(next));
             }
         });
 

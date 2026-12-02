@@ -30,6 +30,7 @@ export type ScannedRoutes = {
     'admin.siteSettings.index': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateLogo': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.destroyLogo': { paramsTuple?: []; params?: {} }
+    'admin.siteSettings.updateLandingTitle': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateSubtitle': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateTaxSystem': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateCompanyMode': { paramsTuple?: []; params?: {} }
@@ -272,6 +273,7 @@ export type ScannedRoutes = {
   }
   PUT: {
     'admin.dashboard.castellanyTax.update': { paramsTuple?: []; params?: {} }
+    'admin.siteSettings.updateLandingTitle': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateSubtitle': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateTaxSystem': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateCompanyMode': { paramsTuple?: []; params?: {} }

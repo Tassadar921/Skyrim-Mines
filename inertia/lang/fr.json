@@ -318,6 +318,12 @@
                 "reset": "Réinitialiser",
                 "hint": "JPG, PNG ou WEBP, 5 Mo max."
             },
+            "landingTitle": {
+                "title": "Titre de la page d'accueil",
+                "field": "Titre (optionnel)",
+                "hint": "Affiché en grand en haut de la page d'accueil. Laisser vide pour garder le titre par défaut : « {default} ».",
+                "save": "Enregistrer"
+            },
             "subtitle": {
                 "title": "Sous-titre",
                 "field": "Sous-titre (optionnel)",
@@ -910,7 +916,8 @@
                     "total": "Total",
                     "weekOption": "Semaine {week}",
                     "minimum": "Besoins minimum",
-                    "minimumHelp": "Besoins minimum : le minerai qu'il faut chaque semaine pour honorer toutes les commandes fixes actuelles."
+                    "minimumHelp": "Besoins minimum : le minerai qu'il faut chaque semaine pour honorer toutes les commandes fixes actuelles.",
+                    "oreNeedHelpSingleKind": "Toutes les colonnes comptent les quantités vendues ou commandées, ressource par ressource."
                 }
             },
             "detail": {

@@ -58,6 +58,12 @@
                     "error": "Erreur lors de la réinitialisation du logo"
                 }
             },
+            "landingTitle": {
+                "update": {
+                    "success": "Titre de la page d'accueil mis à jour",
+                    "error": "Erreur lors de la mise à jour du titre de la page d'accueil"
+                }
+            },
             "subtitle": {
                 "update": {
                     "success": "Sous-titre mis à jour avec succès",

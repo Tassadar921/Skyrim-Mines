@@ -17,10 +17,12 @@ import { TimeInput } from '~/components/ui/time-input';
 import DeleteButton from '~/components/ui/DeleteButton.vue';
 import { Pencil, Plus, X } from '@lucide/vue';
 import type { Data } from '@generated/data';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 defineOptions({ layout: AdminLayout });
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { isManager } = useAuth();
 const { pageTitle } = useAdminLayout();
 pageTitle.value = t('admin.recurringOrders.title');
@@ -223,10 +225,10 @@ function destroy(order: RecurringOrder) {
                                         <SelectValue :placeholder="t('admin.recurringOrders.fields.resourcePlaceholder')" />
                                     </SelectTrigger>
                                     <SelectContent class="max-h-72">
-                                        <SelectGroup v-for="type in RESOURCE_TYPES" :key="type">
-                                            <SelectLabel>{{ t(`admin.recurringOrders.types.${type}`) }}</SelectLabel>
+                                        <SelectGroup v-for="type in isMineMode ? RESOURCE_TYPES : [null]" :key="type ?? 'all'">
+                                            <SelectLabel v-if="type">{{ t(`admin.recurringOrders.types.${type}`) }}</SelectLabel>
                                             <SelectItem
-                                                v-for="resource in resources.filter((candidate) => candidate.type === type)"
+                                                v-for="resource in resources.filter((candidate) => !type || candidate.type === type)"
                                                 :key="resource.id"
                                                 :value="resource.id"
                                                 :disabled="isTakenElsewhere(resource.id, line)"

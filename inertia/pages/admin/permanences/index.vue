@@ -14,10 +14,12 @@ import PermanenceBuybackSummary from '~/partials/admin/permanences/PermanenceBuy
 import PermanenceSlotsEditor, { type PermanenceSlot } from '~/partials/admin/permanences/PermanenceSlotsEditor.vue';
 import { Badge } from '~/components/ui/badge';
 import { addMinutesToTime } from '~/lib/permanence';
+import { useCompanyMode } from '~/composables/use_company_mode';
 
 defineOptions({ layout: AdminLayout });
 
 const { t } = useI18n();
+const { isMineMode } = useCompanyMode();
 const { isAdmin } = useAuth();
 const { pageTitle } = useAdminLayout();
 pageTitle.value = t('admin.permanences.title');
@@ -75,7 +77,7 @@ function updateRecruiting(value: boolean) {
                 <div class="p-4">
                     <PermanenceBuybackSummary :label="t('admin.permanences.summary.oresBuyback')" :rows="settings.buyback.ores" />
                 </div>
-                <div class="p-4">
+                <div v-if="isMineMode" class="p-4">
                     <PermanenceBuybackSummary :label="t('admin.permanences.summary.ingotsBuyback')" :rows="settings.buyback.ingots" />
                 </div>
             </div>
@@ -101,6 +103,7 @@ function updateRecruiting(value: boolean) {
                 :rows="settings.buyback.ores"
             />
             <PermanenceBuybackTable
+                v-if="isMineMode"
                 :title="t('admin.permanences.settings.buyback.ingots.title')"
                 :description="t('admin.permanences.settings.buyback.ingots.description')"
                 :resource-label="t('admin.permanences.settings.buyback.ingots.resource')"
