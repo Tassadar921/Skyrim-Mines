@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import { useAdminLayout } from '~/composables/use_admin_layout';
 import { Link } from '@adonisjs/inertia/vue';
@@ -35,7 +35,7 @@ const page = usePage<Data.SharedProps>();
 const { pageTitle } = useAdminLayout();
 const { t } = useI18n();
 const { theme } = useTheme();
-const items = getItems(t, page.props.user?.role);
+const items = computed(() => getItems(t, page.props.user?.role, page.props.companyMode));
 const footerItems = getFooterItems(t, page.props.user?.role);
 
 watch(

@@ -34,7 +34,7 @@ type WeeklyOreStat = { weekNumber: number; startDate: string; endDate: string; t
 type Stats = { ores: OreRef[]; oreTotals: OreQuantity[]; weeklyOreStats: WeeklyOreStat[] };
 
 const { t } = useI18n();
-const { isMineMode } = useCompanyMode();
+const { isMineMode, showsMaterials } = useCompanyMode();
 const { pageTitle } = useAdminLayout();
 const { isManager } = useAuth();
 pageTitle.value = t('admin.stocks.title');
@@ -164,7 +164,7 @@ function formatWeekRange(week: WeeklyOreStat): string {
                 <span class="font-medium">{{ totalStockValue.toFixed(2) }}</span>
             </div>
 
-            <div class="space-y-3">
+            <div v-if="showsMaterials" class="space-y-3">
                 <h2 class="font-serif text-2xl font-light">{{ t('admin.materials.title') }}</h2>
                 <StockMaterialTable :materials="materials" :quantities="materialQuantities" editable @update-quantity="updateMaterialQuantity" />
             </div>

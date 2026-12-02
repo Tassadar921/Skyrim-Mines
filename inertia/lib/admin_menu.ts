@@ -19,7 +19,8 @@ const FOREMAN_RESTRICTED = ['foreman'];
 /** Owners only (role "admin"): hidden from auditors and foremen. */
 const OWNERS_ONLY = ['foreman', 'auditor'];
 
-export const getItems = (t: ReturnType<typeof useI18n>['t'], role: string | undefined): MenuItem[] => {
+/** `companyMode`: a farm has no materials section. */
+export const getItems = (t: ReturnType<typeof useI18n>['t'], role: string | undefined, companyMode?: string): MenuItem[] => {
     const items: MenuItemDef[] = [
         { title: t('admin.layout.menu.dashboard'), route: 'admin.dashboard', icon: BarChart2, exact: true },
         { title: t('admin.layout.menu.agenda'), route: 'admin.agenda.index', icon: CalendarDays, hiddenForRoles: OWNERS_ONLY },
@@ -38,7 +39,7 @@ export const getItems = (t: ReturnType<typeof useI18n>['t'], role: string | unde
         { title: t('admin.layout.menu.castellanies'), route: 'admin.castellanies.index', icon: Landmark, hiddenForRoles: FOREMAN_RESTRICTED },
     ];
 
-    return items.filter((item) => !item.hiddenForRoles || !role || !item.hiddenForRoles.includes(role));
+    return items.filter((item) => !item.hiddenForRoles || !role || !item.hiddenForRoles.includes(role)).filter((item) => companyMode !== 'farm' || item.route !== 'admin.materials.index');
 };
 
 export const getFooterItems = (t: ReturnType<typeof useI18n>['t'], role: string | undefined): MenuItem[] => {

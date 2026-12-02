@@ -9,6 +9,8 @@ import type { Data } from '@generated/data';
 export function useCompanyMode() {
     const page = usePage<Data.SharedProps>();
     const isMineMode = computed(() => (page.props.companyMode ?? 'mine') === 'mine');
+    /** A farm works without materials: they are not shown in the back office. */
+    const showsMaterials = computed(() => page.props.companyMode !== 'farm');
 
-    return { isMineMode };
+    return { isMineMode, showsMaterials };
 }
