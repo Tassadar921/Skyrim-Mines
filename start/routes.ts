@@ -67,6 +67,7 @@ router
         router.delete('/site-settings/logo', [controllers.admin.SiteSettings, 'destroyLogo']).as('admin.siteSettings.destroyLogo').use(middleware.admin());
         router.put('/site-settings/subtitle', [controllers.admin.SiteSettings, 'updateSubtitle']).as('admin.siteSettings.updateSubtitle').use(middleware.admin());
         router.put('/site-settings/tax-system', [controllers.admin.SiteSettings, 'updateTaxSystem']).as('admin.siteSettings.updateTaxSystem').use(middleware.admin());
+        router.put('/site-settings/company-mode', [controllers.admin.SiteSettings, 'updateCompanyMode']).as('admin.siteSettings.updateCompanyMode').use(middleware.admin());
         router.put('/site-settings/week-one-start', [controllers.admin.SiteSettings, 'updateWeekOneStart']).as('admin.siteSettings.updateWeekOneStart').use(middleware.admin());
 
         router.put('/tax-brackets', [controllers.admin.Dashboard, 'updateTaxBrackets']).as('admin.dashboard.taxBrackets.update').use(foremanManage);

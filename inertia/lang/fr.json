@@ -324,6 +324,16 @@
                 "hint": "Affiché sous le titre de la page d'accueil. Laisser vide pour ne rien afficher.",
                 "save": "Enregistrer"
             },
+            "companyMode": {
+                "title": "Activité de la compagnie",
+                "hint": "Tout le site fonctionne de la même façon : seul le nom donné aux ouvriers suit l'activité choisie.",
+                "modes": {
+                    "mine": "Mine",
+                    "farm": "Ferme",
+                    "charcoal": "Charbonnerie",
+                    "lumber": "Bûcheronnage"
+                }
+            },
             "taxSystem": {
                 "title": "Système fiscal",
                 "hint": "Le taux fixe s'applique uniformément sur tout le bénéfice. Avec les tranches progressives, chaque tranche de bénéfice est taxée à son propre taux (comme l'impôt sur le revenu). Avec la taxation progressive intégrale, c'est tout le bénéfice qui est taxé au taux du palier atteint. Les tranches et paliers se paramètrent depuis le tableau de bord.",

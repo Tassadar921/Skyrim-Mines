@@ -2,6 +2,7 @@ import { type DateTime } from 'luxon';
 import BaseRepository from '#repositories/base/base_repository';
 import SiteSetting from '#models/site_setting';
 import type TaxSystemEnum from '#types/enum/tax_system_enum';
+import type CompanyModeEnum from '#types/enum/company_mode_enum';
 import { setWeekOneStart } from '#helpers/game_week_helper';
 
 export default class SiteSettingRepository extends BaseRepository<typeof SiteSetting> {
@@ -49,6 +50,13 @@ export default class SiteSettingRepository extends BaseRepository<typeof SiteSet
     public async updateIsRecruiting(isRecruiting: boolean): Promise<SiteSetting> {
         const setting = await this.get();
         setting.isRecruiting = isRecruiting;
+        await setting.save();
+        return setting;
+    }
+
+    public async updateCompanyMode(companyMode: CompanyModeEnum): Promise<SiteSetting> {
+        const setting = await this.get();
+        setting.companyMode = companyMode;
         await setting.save();
         return setting;
     }

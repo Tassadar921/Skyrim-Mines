@@ -32,6 +32,7 @@ export type ScannedRoutes = {
     'admin.siteSettings.destroyLogo': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateSubtitle': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateTaxSystem': { paramsTuple?: []; params?: {} }
+    'admin.siteSettings.updateCompanyMode': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateWeekOneStart': { paramsTuple?: []; params?: {} }
     'admin.dashboard.taxBrackets.update': { paramsTuple?: []; params?: {} }
     'admin.dashboard.taxTiers.update': { paramsTuple?: []; params?: {} }
@@ -273,6 +274,7 @@ export type ScannedRoutes = {
     'admin.dashboard.castellanyTax.update': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateSubtitle': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateTaxSystem': { paramsTuple?: []; params?: {} }
+    'admin.siteSettings.updateCompanyMode': { paramsTuple?: []; params?: {} }
     'admin.siteSettings.updateWeekOneStart': { paramsTuple?: []; params?: {} }
     'admin.dashboard.taxBrackets.update': { paramsTuple?: []; params?: {} }
     'admin.dashboard.taxTiers.update': { paramsTuple?: []; params?: {} }

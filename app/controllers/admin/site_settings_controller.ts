@@ -4,7 +4,8 @@ import logger from '@adonisjs/core/services/logger';
 import SiteSettingRepository from '#repositories/site_setting_repository';
 import FileRepository from '#repositories/file_repository';
 import type TaxSystemEnum from '#types/enum/tax_system_enum';
-import { updateLogoValidator, updateSubtitleValidator, updateTaxSystemValidator, updateWeekOneStartValidator } from '#validators/admin/site_settings';
+import { updateCompanyModeValidator, updateLogoValidator, updateSubtitleValidator, updateTaxSystemValidator, updateWeekOneStartValidator } from '#validators/admin/site_settings';
+import type CompanyModeEnum from '#types/enum/company_mode_enum';
 import { storeUploadedFile, deleteStoredFile } from '#helpers/file_storage_helper';
 import { DEFAULT_GAME_WEEK_ONE_START } from '#helpers/game_week_helper';
 
@@ -99,6 +100,20 @@ export default class SiteSettingsController {
         } catch (e) {
             logger.error({ err: e }, 'siteSettings.updateTaxSystem failed');
             session.flash('error', i18n.t('messages.admin.siteSettings.taxSystem.update.error'));
+        }
+
+        return response.redirect().back();
+    }
+
+    public async updateCompanyMode({ request, response, session, i18n }: HttpContext) {
+        const { companyMode } = await request.validateUsing(updateCompanyModeValidator);
+
+        try {
+            await this.siteSettingRepository.updateCompanyMode(companyMode as CompanyModeEnum);
+            session.flash('success', i18n.t('messages.admin.siteSettings.companyMode.update.success'));
+        } catch (e) {
+            logger.error({ err: e }, 'siteSettings.updateCompanyMode failed');
+            session.flash('error', i18n.t('messages.admin.siteSettings.companyMode.update.error'));
         }
 
         return response.redirect().back();

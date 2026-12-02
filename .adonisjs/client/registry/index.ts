@@ -174,6 +174,12 @@ const routes = {
     tokens: [{"old":"/admin/site-settings/tax-system","type":0,"val":"admin","end":""},{"old":"/admin/site-settings/tax-system","type":0,"val":"site-settings","end":""},{"old":"/admin/site-settings/tax-system","type":0,"val":"tax-system","end":""}],
     types: placeholder as Registry['admin.siteSettings.updateTaxSystem']['types'],
   },
+  'admin.siteSettings.updateCompanyMode': {
+    methods: ["PUT"],
+    pattern: '/admin/site-settings/company-mode',
+    tokens: [{"old":"/admin/site-settings/company-mode","type":0,"val":"admin","end":""},{"old":"/admin/site-settings/company-mode","type":0,"val":"site-settings","end":""},{"old":"/admin/site-settings/company-mode","type":0,"val":"company-mode","end":""}],
+    types: placeholder as Registry['admin.siteSettings.updateCompanyMode']['types'],
+  },
   'admin.siteSettings.updateWeekOneStart': {
     methods: ["PUT"],
     pattern: '/admin/site-settings/week-one-start',

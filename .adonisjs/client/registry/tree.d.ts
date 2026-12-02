@@ -59,6 +59,7 @@ export interface ApiDefinition {
       destroyLogo: typeof routes['admin.siteSettings.destroyLogo']
       updateSubtitle: typeof routes['admin.siteSettings.updateSubtitle']
       updateTaxSystem: typeof routes['admin.siteSettings.updateTaxSystem']
+      updateCompanyMode: typeof routes['admin.siteSettings.updateCompanyMode']
       updateWeekOneStart: typeof routes['admin.siteSettings.updateWeekOneStart']
     }
     users: {

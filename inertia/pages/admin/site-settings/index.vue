@@ -22,11 +22,25 @@ const page = usePage<Data.SharedProps>();
 const { pageTitle } = useAdminLayout();
 pageTitle.value = t('admin.siteSettings.title');
 
+type CompanyMode = 'mine' | 'farm' | 'charcoal' | 'lumber';
+
 const props = defineProps<{
     taxSystem: 'flat' | 'progressive' | 'progressive_full';
     weekOneStart: string | null;
     defaultWeekOneStart: string;
 }>();
+
+const COMPANY_MODES: CompanyMode[] = ['mine', 'farm', 'charcoal', 'lumber'];
+
+// Changes what the workers are called everywhere ("mineurs", "fermiers"…); saved right away.
+const companyModeValue = ref<CompanyMode>((page.props.companyMode as CompanyMode | undefined) ?? 'mine');
+const isSubmittingCompanyMode = ref(false);
+
+function onCompanyModeChange(value: AcceptableValue) {
+    companyModeValue.value = value as CompanyMode;
+    isSubmittingCompanyMode.value = true;
+    router.put(urlFor('admin.siteSettings.updateCompanyMode'), { companyMode: companyModeValue.value }, { preserveScroll: true, onFinish: () => (isSubmittingCompanyMode.value = false) });
+}
 
 const taxSystemValue = ref(props.taxSystem);
 const isSubmittingTaxSystem = ref(false);
@@ -114,6 +128,19 @@ function resetWeekOneStart() {
             <Button v-if="isAdmin" size="sm" :loading="isSubmittingSubtitle" :disabled="isSubmittingSubtitle" @click="submitSubtitle">
                 {{ t('admin.siteSettings.subtitle.save') }}
             </Button>
+        </div>
+
+        <div class="rounded-md border p-5 space-y-4">
+            <div class="text-sm font-medium">{{ t('admin.siteSettings.companyMode.title') }}</div>
+            <p class="text-xs text-muted-foreground">{{ t('admin.siteSettings.companyMode.hint') }}</p>
+            <Select :model-value="companyModeValue" :disabled="!isAdmin || isSubmittingCompanyMode" @update:model-value="onCompanyModeChange">
+                <SelectTrigger class="max-w-xs">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem v-for="mode in COMPANY_MODES" :key="mode" :value="mode">{{ t(`admin.siteSettings.companyMode.modes.${mode}`) }}</SelectItem>
+                </SelectContent>
+            </Select>
         </div>
 
         <div class="rounded-md border p-5 space-y-4">

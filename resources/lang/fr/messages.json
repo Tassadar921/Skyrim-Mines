@@ -64,6 +64,12 @@
                     "error": "Erreur lors de la mise à jour du sous-titre"
                 }
             },
+            "companyMode": {
+                "update": {
+                    "success": "Activité de la compagnie mise à jour",
+                    "error": "Erreur lors de la mise à jour de l'activité de la compagnie"
+                }
+            },
             "taxSystem": {
                 "update": {
                     "success": "Système fiscal mis à jour avec succès",

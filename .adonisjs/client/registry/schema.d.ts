@@ -343,6 +343,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/site_settings_controller').default['updateTaxSystem']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'admin.siteSettings.updateCompanyMode': {
+    methods: ["PUT"]
+    pattern: '/admin/site-settings/company-mode'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin/site_settings').updateCompanyModeValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin/site_settings').updateCompanyModeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin/site_settings_controller').default['updateCompanyMode']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/site_settings_controller').default['updateCompanyMode']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'admin.siteSettings.updateWeekOneStart': {
     methods: ["PUT"]
     pattern: '/admin/site-settings/week-one-start'
