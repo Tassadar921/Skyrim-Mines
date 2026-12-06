@@ -293,7 +293,7 @@ function reductionBadges(reductions: TaxReductions | null): string[] {
                 <TableHeader>
                     <TableRow>
                         <TableHead>{{ t('admin.dashboard.weeklyRecap.week') }}</TableHead>
-                        <TableHead>{{ t('admin.dashboard.weeklyRecap.deliveries') }}</TableHead>
+                        <TableHead>{{ t('admin.dashboard.weeklyRecap.revenue') }}</TableHead>
                         <TableHead>
                             <div class="flex items-center gap-1">
                                 {{ t('admin.dashboard.weeklyRecap.profit') }}

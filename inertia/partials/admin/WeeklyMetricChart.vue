@@ -17,7 +17,7 @@ type WeeklyRecap = {
 };
 
 const METRICS = [
-    { value: 'deliveriesAmount', labelKey: 'admin.dashboard.weeklyRecap.deliveries' },
+    { value: 'deliveriesAmount', labelKey: 'admin.dashboard.weeklyRecap.revenue' },
     { value: 'profit', labelKey: 'admin.dashboard.weeklyRecap.profit' },
     { value: 'weeklyTax', labelKey: 'admin.dashboard.weeklyRecap.weeklyTax' },
 ] as const;

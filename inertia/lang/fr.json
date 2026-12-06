@@ -296,7 +296,7 @@
             "weeklyRecap": {
                 "title": "Récap financier hebdomadaire",
                 "week": "Semaine",
-                "deliveries": "Livraisons",
+                "revenue": "Chiffre d'affaires",
                 "profit": "Bénéfice",
                 "profitHelp": "Bénéfice des livraisons − dépenses",
                 "weeklyTax": "Taxe hebdo",
